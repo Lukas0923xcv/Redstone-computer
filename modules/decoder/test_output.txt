@@ -1,0 +1,30 @@
+....................                                                     [100%]
+==================================== PASSES ====================================
+____________________ test_every_opcode_transition_and_delay ____________________
+----------------------------- Captured stdout call -----------------------------
+worst delay in rt: {"HALT": 9, "JMP": 9, "BZ": 9, "BC": 9, "RWE": 9, "D0": 7, "D1": 8, "D2": 8, "D3": 8, "D4": 8, "D5": 10, "D6": 10, "D7": 10, "ADD": 10, "SUB": 10, "AND": 10, "OR": 10, "XOR": 9, "SHR": 9, "OUTE": 9, "MRE": 8, "MWE": 9}
+_____________________ test_no_torch_burnout_at_clock_rate ______________________
+----------------------------- Captured stdout call -----------------------------
+most switch-offs of one torch in 30 rt: 1
+=========================== short test summary info ============================
+PASSED tests/test_decoder.py::test_every_input_state[False]
+PASSED tests/test_decoder.py::test_every_input_state[True]
+PASSED tests/test_decoder.py::test_every_opcode_transition_and_delay
+PASSED tests/test_decoder.py::test_ldi_immediate_transitions
+PASSED tests/test_decoder.py::test_rotation_and_position[origin0-0]
+PASSED tests/test_decoder.py::test_rotation_and_position[origin0-1]
+PASSED tests/test_decoder.py::test_rotation_and_position[origin0-2]
+PASSED tests/test_decoder.py::test_rotation_and_position[origin0-3]
+PASSED tests/test_decoder.py::test_rotation_and_position[origin1-0]
+PASSED tests/test_decoder.py::test_rotation_and_position[origin1-1]
+PASSED tests/test_decoder.py::test_rotation_and_position[origin1-2]
+PASSED tests/test_decoder.py::test_rotation_and_position[origin1-3]
+PASSED tests/test_decoder.py::test_rotation_and_position[origin2-0]
+PASSED tests/test_decoder.py::test_rotation_and_position[origin2-1]
+PASSED tests/test_decoder.py::test_rotation_and_position[origin2-2]
+PASSED tests/test_decoder.py::test_rotation_and_position[origin2-3]
+PASSED tests/test_decoder.py::test_no_torch_burnout_at_clock_rate
+PASSED tests/test_decoder.py::test_inputs_work_at_signal_strength_1
+PASSED tests/test_decoder.py::test_box_and_ports
+PASSED tests/test_decoder.py::test_schematic_is_the_settled_generator_output
+20 passed in 43.10s
