@@ -1,0 +1,4 @@
+mcschematic==11.4.4
+pytest
+pytest-xdist
+pillow

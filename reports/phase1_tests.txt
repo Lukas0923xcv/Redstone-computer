@@ -1,0 +1,142 @@
+$ pytest -v -n 4
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python3.13
+4 workers [104 items]
+============================= 104 passed in 10.34s =============================
+PASSED tests/test_adder_slice.py::test_two_bit_slice 
+PASSED tests/test_arch.py::test_architecture_tables_are_current 
+PASSED tests/test_arch.py::test_boxes_do_not_touch_each_other_or_the_wiring 
+PASSED tests/test_arch.py::test_every_port_is_wired_the_right_way_round 
+PASSED tests/test_arch.py::test_ports_fit_and_follow_the_parity_rule 
+PASSED tests/test_arch.py::test_wire_delays_on_file_are_current 
+PASSED tests/test_arch.py::test_wiring_delivers_every_signal_and_nothing_else[False-0-origin0] 
+PASSED tests/test_arch.py::test_wiring_delivers_every_signal_and_nothing_else[False-1-origin1] 
+PASSED tests/test_arch.py::test_wiring_delivers_every_signal_and_nothing_else[False-2-origin2] 
+PASSED tests/test_arch.py::test_wiring_delivers_every_signal_and_nothing_else[False-3-origin3] 
+PASSED tests/test_arch.py::test_wiring_delivers_every_signal_and_nothing_else[True-0-origin4] 
+PASSED tests/test_full_adder.py::test_a_missing_torch_is_noticed 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(100, 9, 45)-0-redpiler] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(100, 9, 45)-0-reference] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(100, 9, 45)-1-redpiler] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(100, 9, 45)-1-reference] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(100, 9, 45)-2-redpiler] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(100, 9, 45)-2-reference] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(100, 9, 45)-3-redpiler] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(100, 9, 45)-3-reference] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(15, 3, 0)-0-redpiler] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(15, 3, 0)-0-reference] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(15, 3, 0)-1-redpiler] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(15, 3, 0)-1-reference] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(15, 3, 0)-2-redpiler] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(15, 3, 0)-2-reference] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(15, 3, 0)-3-redpiler] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(15, 3, 0)-3-reference] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(31, 20, 17)-0-redpiler] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(31, 20, 17)-0-reference] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(31, 20, 17)-1-redpiler] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(31, 20, 17)-1-reference] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(31, 20, 17)-2-redpiler] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(31, 20, 17)-2-reference] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(31, 20, 17)-3-redpiler] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(31, 20, 17)-3-reference] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(8, 8, 8)-0-redpiler] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(8, 8, 8)-0-reference] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(8, 8, 8)-1-redpiler] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(8, 8, 8)-1-reference] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(8, 8, 8)-2-redpiler] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(8, 8, 8)-2-reference] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(8, 8, 8)-3-redpiler] 
+PASSED tests/test_full_adder.py::test_all_transitions_everywhere[(8, 8, 8)-3-reference] 
+PASSED tests/test_full_adder.py::test_saved_schematic_is_the_settled_circuit 
+PASSED tests/test_isa.py::test_alu_semantics[ADD] 
+PASSED tests/test_isa.py::test_alu_semantics[AND] 
+PASSED tests/test_isa.py::test_alu_semantics[OR] 
+PASSED tests/test_isa.py::test_alu_semantics[SHR] 
+PASSED tests/test_isa.py::test_alu_semantics[SUB] 
+PASSED tests/test_isa.py::test_alu_semantics[XOR] 
+PASSED tests/test_isa.py::test_assembler_rejects[ADD r1, r2] 
+PASSED tests/test_isa.py::test_assembler_rejects[ADD r8, r1, r1] 
+PASSED tests/test_isa.py::test_assembler_rejects[FOO] 
+PASSED tests/test_isa.py::test_assembler_rejects[JMP 64] 
+PASSED tests/test_isa.py::test_assembler_rejects[JMP nowhere] 
+PASSED tests/test_isa.py::test_assembler_rejects[LD r1, r2] 
+PASSED tests/test_isa.py::test_assembler_rejects[LDI r1, -129] 
+PASSED tests/test_isa.py::test_assembler_rejects[LDI r1, 256] 
+PASSED tests/test_isa.py::test_assembler_rejects[NOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP\nNOP] 
+PASSED tests/test_isa.py::test_assembler_rejects[a: NOP\na: NOP] 
+PASSED tests/test_isa.py::test_branches[BC-CMP r0, r0-1] 
+PASSED tests/test_isa.py::test_branches[BC-TST r0-0] 
+PASSED tests/test_isa.py::test_branches[BZ-CMP r0, r0-1] 
+PASSED tests/test_isa.py::test_branches[BZ-LDI r1, 1\nTST r1-0] 
+PASSED tests/test_isa.py::test_encoding_round_trip 
+PASSED tests/test_isa.py::test_fibonacci 
+PASSED tests/test_isa.py::test_known_words 
+PASSED tests/test_isa.py::test_multiply[0-7] 
+PASSED tests/test_isa.py::test_multiply[1-255] 
+PASSED tests/test_isa.py::test_multiply[13-11] 
+PASSED tests/test_isa.py::test_multiply[15-17] 
+PASSED tests/test_isa.py::test_multiply[20-20] 
+PASSED tests/test_isa.py::test_multiply[7-0] 
+PASSED tests/test_isa.py::test_only_alu_instructions_touch_flags 
+PASSED tests/test_isa.py::test_pc_wraps_halt_sticks_and_reset_keeps_ram 
+PASSED tests/test_isa.py::test_r0_stays_zero_but_flags_change 
+PASSED tests/test_isa.py::test_ram_program_passes_and_catches_every_bad_byte 
+PASSED tests/test_isa.py::test_reserved_opcode_is_nop_and_ram_address_wraps 
+PASSED tests/test_memory_cell.py::test_every_word_random_traffic 
+PASSED tests/test_simulator.py::test_burnout_counter_sees_a_fast_torch 
+PASSED tests/test_simulator.py::test_comparator_subtracts_side_input[redpiler] 
+PASSED tests/test_simulator.py::test_comparator_subtracts_side_input[reference] 
+PASSED tests/test_simulator.py::test_dust_loses_one_level_per_block[redpiler] 
+PASSED tests/test_simulator.py::test_dust_loses_one_level_per_block[reference] 
+PASSED tests/test_simulator.py::test_grid_refuses_collisions_and_unknown_blocks 
+PASSED tests/test_simulator.py::test_repeater_delay[1-redpiler] 
+PASSED tests/test_simulator.py::test_repeater_delay[1-reference] 
+PASSED tests/test_simulator.py::test_repeater_delay[2-redpiler] 
+PASSED tests/test_simulator.py::test_repeater_delay[2-reference] 
+PASSED tests/test_simulator.py::test_repeater_delay[3-redpiler] 
+PASSED tests/test_simulator.py::test_repeater_delay[3-reference] 
+PASSED tests/test_simulator.py::test_repeater_delay[4-redpiler] 
+PASSED tests/test_simulator.py::test_repeater_delay[4-reference] 
+PASSED tests/test_simulator.py::test_repeater_lock_holds_its_value[redpiler] 
+PASSED tests/test_simulator.py::test_repeater_lock_holds_its_value[reference] 
+PASSED tests/test_simulator.py::test_run_wire_carries_any_length[100] 
+PASSED tests/test_simulator.py::test_run_wire_carries_any_length[14] 
+PASSED tests/test_simulator.py::test_run_wire_carries_any_length[15] 
+PASSED tests/test_simulator.py::test_run_wire_carries_any_length[16] 
+PASSED tests/test_simulator.py::test_run_wire_carries_any_length[1] 
+PASSED tests/test_simulator.py::test_run_wire_carries_any_length[40] 
+PASSED tests/test_simulator.py::test_torch_inverts_after_one_tick[redpiler] 
+PASSED tests/test_simulator.py::test_torch_inverts_after_one_tick[reference] 
+
+$ python -m rsc.timing
+P3-P1: 135 rt, set by: ALU result into the write-back latch
+     133  ALU result into the write-back latch
+     109  loaded byte into the write-back latch
+     108  flags into the capture latch
+      79  ALU result into the write-back latch, from P2
+      77  HALT at the phase gate
+      75  branch controls into the next-PC latch
+      55  loaded byte into the write-back latch, from P2
+      54  flags into the capture latch, from P2
+      36  new flags into the next-PC latch, from P2
+      27  PC + 1 into the next-PC latch
+P1-P2: 16 rt, set by: write-back latch closed before registers open
+      14  write-back latch closed before registers open
+      14  flag capture latch closed before flags open
+      13  flag capture latch closed before operands move
+     -33  next-PC latch closed before flags move
+P2-P3: 27 rt, set by: RAM closed before MWE or the address moves
+      25  RAM closed before MWE or the address moves
+      19  registers closed before RD moves
+      11  flags closed before the operation moves
+     -12  display closed before OUTE or the value moves
+cycle 178 rt = 17.8 s per instruction at 20 TPS
+
+$ python -m rsc.emulator programs/fibonacci.asm
+halted after 79 instructions, display history [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233]
+
+$ python -m rsc.emulator programs/multiply.asm
+halted after 52 instructions, display history [143]
+
+$ python -m rsc.emulator programs/ram_test.asm
+halted after 453 instructions, display history [32]

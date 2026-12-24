@@ -1,0 +1,15 @@
+[package]
+name = "rsim"
+version = "0.1.0"
+edition = "2024"
+description = "Line-protocol driver around the MCHPRS redstone engine and Redpiler"
+
+[dependencies]
+mchprs_blocks = { git = "https://github.com/MCHPR/MCHPRS", rev = "3c93c33066e1e3da568235d9002f2c816384e6e8" }
+mchprs_world = { git = "https://github.com/MCHPR/MCHPRS", rev = "3c93c33066e1e3da568235d9002f2c816384e6e8", features = ["testing"] }
+mchprs_redstone = { git = "https://github.com/MCHPR/MCHPRS", rev = "3c93c33066e1e3da568235d9002f2c816384e6e8" }
+mchprs_redpiler = { git = "https://github.com/MCHPR/MCHPRS", rev = "3c93c33066e1e3da568235d9002f2c816384e6e8" }
+mchprs_schematic = { git = "https://github.com/MCHPR/MCHPRS", rev = "3c93c33066e1e3da568235d9002f2c816384e6e8" }
+
+[profile.release]
+debug = false

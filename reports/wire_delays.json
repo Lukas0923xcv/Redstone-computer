@@ -1,0 +1,288 @@
+{
+ "alu.C": {
+  "pc.C": 25
+ },
+ "alu.D0": {
+  "regfile.D0": 15
+ },
+ "alu.D1": {
+  "regfile.D1": 17
+ },
+ "alu.D2": {
+  "regfile.D2": 17
+ },
+ "alu.D3": {
+  "regfile.D3": 17
+ },
+ "alu.D4": {
+  "regfile.D4": 17
+ },
+ "alu.D5": {
+  "regfile.D5": 17
+ },
+ "alu.D6": {
+  "regfile.D6": 17
+ },
+ "alu.D7": {
+  "regfile.D7": 17
+ },
+ "alu.Z": {
+  "pc.Z": 25
+ },
+ "clock.P1": {
+  "alu.P1": 27,
+  "pc.P1": 7,
+  "regfile.P1": 17
+ },
+ "clock.P2": {
+  "alu.P2": 27,
+  "display.P2": 9,
+  "ram.P2": 26,
+  "regfile.P2": 17
+ },
+ "clock.P3": {
+  "pc.P3": 2
+ },
+ "clock.RST": {
+  "alu.RST": 27,
+  "display.RST": 9,
+  "pc.RST": 9,
+  "regfile.RST": 17
+ },
+ "decoder.ADD": {
+  "alu.ADD": 11
+ },
+ "decoder.AND": {
+  "alu.AND": 11
+ },
+ "decoder.BC": {
+  "pc.BC": 13
+ },
+ "decoder.BZ": {
+  "pc.BZ": 13
+ },
+ "decoder.D0": {
+  "regfile.D0": 6
+ },
+ "decoder.D1": {
+  "regfile.D1": 7
+ },
+ "decoder.D2": {
+  "regfile.D2": 7
+ },
+ "decoder.D3": {
+  "regfile.D3": 7
+ },
+ "decoder.D4": {
+  "regfile.D4": 7
+ },
+ "decoder.D5": {
+  "regfile.D5": 7
+ },
+ "decoder.D6": {
+  "regfile.D6": 7
+ },
+ "decoder.D7": {
+  "regfile.D7": 6
+ },
+ "decoder.HALT": {
+  "clock.HALT": 14
+ },
+ "decoder.JMP": {
+  "pc.JMP": 13
+ },
+ "decoder.MRE": {
+  "ram.MRE": 4
+ },
+ "decoder.MWE": {
+  "ram.MWE": 4
+ },
+ "decoder.OR": {
+  "alu.OR": 11
+ },
+ "decoder.OUTE": {
+  "display.OUTE": 19
+ },
+ "decoder.RWE": {
+  "regfile.RWE": 10
+ },
+ "decoder.SHR": {
+  "alu.SHR": 11
+ },
+ "decoder.SUB": {
+  "alu.SUB": 11
+ },
+ "decoder.XOR": {
+  "alu.XOR": 11
+ },
+ "pc.PC0": {
+  "rom.A0": 5
+ },
+ "pc.PC1": {
+  "rom.A1": 5
+ },
+ "pc.PC2": {
+  "rom.A2": 5
+ },
+ "pc.PC3": {
+  "rom.A3": 5
+ },
+ "pc.PC4": {
+  "rom.A4": 5
+ },
+ "pc.PC5": {
+  "rom.A5": 6
+ },
+ "ram.D0": {
+  "regfile.D0": 12
+ },
+ "ram.D1": {
+  "regfile.D1": 13
+ },
+ "ram.D2": {
+  "regfile.D2": 13
+ },
+ "ram.D3": {
+  "regfile.D3": 13
+ },
+ "ram.D4": {
+  "regfile.D4": 13
+ },
+ "ram.D5": {
+  "regfile.D5": 13
+ },
+ "ram.D6": {
+  "regfile.D6": 13
+ },
+ "ram.D7": {
+  "regfile.D7": 12
+ },
+ "regfile.A0": {
+  "alu.A0": 9,
+  "display.V0": 13,
+  "ram.A0": 12
+ },
+ "regfile.A1": {
+  "alu.A1": 9,
+  "display.V1": 13,
+  "ram.A1": 12
+ },
+ "regfile.A2": {
+  "alu.A2": 9,
+  "display.V2": 13,
+  "ram.A2": 12
+ },
+ "regfile.A3": {
+  "alu.A3": 9,
+  "display.V3": 13,
+  "ram.A3": 12
+ },
+ "regfile.A4": {
+  "alu.A4": 11,
+  "display.V4": 15,
+  "ram.A4": 13
+ },
+ "regfile.A5": {
+  "alu.A5": 9,
+  "display.V5": 13
+ },
+ "regfile.A6": {
+  "alu.A6": 9,
+  "display.V6": 13
+ },
+ "regfile.A7": {
+  "alu.A7": 9,
+  "display.V7": 13
+ },
+ "regfile.B0": {
+  "alu.B0": 11,
+  "ram.W0": 12
+ },
+ "regfile.B1": {
+  "alu.B1": 11,
+  "ram.W1": 12
+ },
+ "regfile.B2": {
+  "alu.B2": 11,
+  "ram.W2": 12
+ },
+ "regfile.B3": {
+  "alu.B3": 11,
+  "ram.W3": 12
+ },
+ "regfile.B4": {
+  "alu.B4": 11,
+  "ram.W4": 12
+ },
+ "regfile.B5": {
+  "alu.B5": 13,
+  "ram.W5": 13
+ },
+ "regfile.B6": {
+  "alu.B6": 13,
+  "ram.W6": 12
+ },
+ "regfile.B7": {
+  "alu.B7": 13,
+  "ram.W7": 12
+ },
+ "rom.I0": {
+  "decoder.I0": 6,
+  "pc.T0": 5
+ },
+ "rom.I1": {
+  "decoder.I1": 6,
+  "pc.T1": 5
+ },
+ "rom.I10": {
+  "regfile.RD1": 9
+ },
+ "rom.I11": {
+  "regfile.RD2": 9
+ },
+ "rom.I12": {
+  "decoder.I12": 7
+ },
+ "rom.I13": {
+  "decoder.I13": 8
+ },
+ "rom.I14": {
+  "decoder.I14": 8
+ },
+ "rom.I15": {
+  "decoder.I15": 8
+ },
+ "rom.I2": {
+  "decoder.I2": 6,
+  "pc.T2": 5
+ },
+ "rom.I3": {
+  "decoder.I3": 7,
+  "pc.T3": 5,
+  "regfile.RB0": 9
+ },
+ "rom.I4": {
+  "decoder.I4": 8,
+  "pc.T4": 7,
+  "regfile.RB1": 10
+ },
+ "rom.I5": {
+  "decoder.I5": 8,
+  "pc.T5": 7,
+  "regfile.RB2": 9
+ },
+ "rom.I6": {
+  "decoder.I6": 9,
+  "regfile.RA0": 9
+ },
+ "rom.I7": {
+  "decoder.I7": 9,
+  "regfile.RA1": 9
+ },
+ "rom.I8": {
+  "regfile.RA2": 9
+ },
+ "rom.I9": {
+  "regfile.RD0": 9
+ }
+}
