@@ -12,7 +12,8 @@ Phase 1 is done. Lukas approved the design on 25.12.2026 (Swiss time), so phase 
 | Floor plan, ports, wiring generator | wiring simulated complete, without modules |
 | 8x8 storage prototype | tested, `modules/memory_cell` |
 | Decoder | merged, 10 of 12 rt, tests pass on the lead branch |
-| ALU, registers, RAM, ROM, PC, clock, display | in work, one thread each |
+| RAM | merged, read 26 of 28 rt, W hold 4 of 14 rt, tests pass on the lead branch |
+| ALU, registers, ROM, PC, clock, display | in work, one thread each |
 
 Test output: `reports/phase1_tests.txt`.
 
