@@ -2,7 +2,7 @@
 
 ## State on 24.12.2026
 
-Phase 1 is done and waits for Lukas to review the design. Do not start phase 2 before that.
+Phase 1 is done. Lukas approved the design on 25.12.2026 (Swiss time), so phase 2 can start: one thread per module.
 
 | Item | State |
 |---|---|
