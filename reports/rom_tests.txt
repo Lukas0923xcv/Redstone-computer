@@ -1,0 +1,80 @@
+$ pytest -n 4 -v tests/test_rom.py
+======================== 70 passed in 69.82s (0:01:09) =========================
+PASSED tests/test_rom.py::test_the_inputs_are_what_they_claim 
+PASSED tests/test_rom.py::test_every_address_change_redpiler[all zeros] 
+PASSED tests/test_rom.py::test_every_address_change_redpiler[random] 
+PASSED tests/test_rom.py::test_every_address_change_redpiler[checkerboard] 
+PASSED tests/test_rom.py::test_every_address_change_redpiler[random inverted] 
+PASSED tests/test_rom.py::test_every_address_change_redpiler[address in both bytes] 
+PASSED tests/test_rom.py::test_every_address_change_redpiler[all ones] 
+PASSED tests/test_rom.py::test_every_address_reference[all ones] 
+PASSED tests/test_rom.py::test_every_address_reference[all zeros] 
+PASSED tests/test_rom.py::test_every_address_reference[checkerboard] 
+PASSED tests/test_rom.py::test_every_address_reference[address in both bytes] 
+PASSED tests/test_rom.py::test_every_address_change_reference[1] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(8, 8, 8)-0-reference] 
+PASSED tests/test_rom.py::test_every_address_change_reference[5] 
+PASSED tests/test_rom.py::test_every_address_change_reference[0] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(8, 8, 8)-0-redpiler] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(8, 8, 8)-3-reference] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(8, 8, 8)-3-redpiler] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(8, 8, 8)-1-reference] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(8, 8, 8)-1-redpiler] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(15, 3, 0)-0-reference] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(15, 3, 0)-0-redpiler] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(8, 8, 8)-2-reference] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(8, 8, 8)-2-redpiler] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(15, 3, 0)-1-reference] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(15, 3, 0)-1-redpiler] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(15, 3, 0)-3-reference] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(15, 3, 0)-3-redpiler] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(15, 3, 0)-2-reference] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(15, 3, 0)-2-redpiler] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(31, 20, 17)-0-reference] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(31, 20, 17)-0-redpiler] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(31, 20, 17)-2-reference] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(31, 20, 17)-2-redpiler] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(31, 20, 17)-1-reference] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(31, 20, 17)-1-redpiler] 
+PASSED tests/test_rom.py::test_every_address_change_reference[2] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(31, 20, 17)-3-reference] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(31, 20, 17)-3-redpiler] 
+PASSED tests/test_rom.py::test_every_address_change_reference[6] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(100, 9, 45)-0-reference] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(100, 9, 45)-0-redpiler] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(100, 9, 45)-1-reference] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(100, 9, 45)-1-redpiler] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(100, 9, 45)-2-reference] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(100, 9, 45)-2-redpiler] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(100, 9, 45)-3-reference] 
+PASSED tests/test_rom.py::test_every_address_everywhere[(100, 9, 45)-3-redpiler] 
+PASSED tests/test_rom.py::test_address_bits_arriving_at_different_times[0] 
+PASSED tests/test_rom.py::test_address_bits_arriving_at_different_times[2] 
+PASSED tests/test_rom.py::test_address_bits_arriving_at_different_times[1] 
+PASSED tests/test_rom.py::test_address_bits_arriving_at_different_times[3] 
+PASSED tests/test_rom.py::test_every_address_change_reference[3] 
+PASSED tests/test_rom.py::test_every_address_change_reference[7] 
+PASSED tests/test_rom.py::test_every_address_reference[random inverted] 
+PASSED tests/test_rom.py::test_a_missing_address_torch_is_noticed[0] 
+PASSED tests/test_rom.py::test_a_missing_address_torch_is_noticed[1] 
+PASSED tests/test_rom.py::test_every_address_change_reference[4] 
+PASSED tests/test_rom.py::test_a_missing_address_torch_is_noticed[5] 
+PASSED tests/test_rom.py::test_interface 
+PASSED tests/test_rom.py::test_command_writes_a_working_rom[multiply] 
+PASSED tests/test_rom.py::test_command_writes_a_working_rom[ram_test] 
+PASSED tests/test_rom.py::test_command_reports_errors 
+PASSED tests/test_rom.py::test_a_missing_address_torch_is_noticed[2] 
+PASSED tests/test_rom.py::test_programs_differ_only_in_bit_torches 
+PASSED tests/test_rom.py::test_delivered_schematic_holds_fibonacci 
+PASSED tests/test_rom.py::test_a_missing_address_torch_is_noticed[3] 
+PASSED tests/test_rom.py::test_rejects_bad_contents 
+PASSED tests/test_rom.py::test_a_missing_address_torch_is_noticed[4] 
+PASSED tests/test_rom.py::test_command_writes_a_working_rom[fibonacci] 
+
+All 4,032 address changes, Redpiler: contents, slowest and fastest output change in rt
+random 15 7
+random inverted 15 7
+all ones 15 10
+all zeros 0 0
+checkerboard 15 7
+address in both bytes 14 7
