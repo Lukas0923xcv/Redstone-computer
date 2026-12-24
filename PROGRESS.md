@@ -11,9 +11,9 @@ Phase 1 is done. Lukas approved the design on 25.12.2026 (Swiss time), so phase 
 | Assembler, emulator, three acceptance programs | tested in the emulator only |
 | Floor plan, ports, wiring generator | wiring simulated complete, without modules |
 | 8x8 storage prototype | tested, `modules/memory_cell` |
-| Decoder | merged, 10 of 12 rt, tests pass on the lead branch |
-| RAM | merged, read 26 of 28 rt, W hold 4 of 14 rt, tests pass on the lead branch |
-| ALU, registers, ROM, PC, clock, display | in work, one thread each |
+| Decoder, RAM, ROM, clock, PC, register file | merged, each module's own tests pass |
+| ALU, display | in work, one thread each |
+| Integration (`rsc/computer.py`, `tests/test_integration.py`) | the six merged modules match the emulator on random programs |
 
 Test output: `reports/phase1_tests.txt`.
 

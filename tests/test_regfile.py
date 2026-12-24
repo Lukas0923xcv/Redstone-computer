@@ -5,7 +5,7 @@ from pathlib import Path
 import mcschematic
 import pytest
 
-from modules.regfile.generate import build
+from modules.regfile.generate import at_rest, build, storage_cells
 from modules.regfile.measure import RESULT, Driver, as_json, bus, measure, value
 from rsc import arch
 from rsc.blocks import ALLOWED
@@ -188,8 +188,7 @@ def test_a_missing_torch_is_noticed(part):
 
 
 def test_saved_schematic_is_the_settled_circuit():
-    with Sim(build()[0]) as sim:
-        settled = sim.settled_grid()
+    settled = at_rest()
     path = Path(__file__).parent.parent / "modules/regfile/regfile.schem"
     saved = mcschematic.MCSchematic(str(path)).getStructure()
     strip = lambda s: s.split("{")[0]
@@ -197,3 +196,9 @@ def test_saved_schematic_is_the_settled_circuit():
         assert strip(saved.getBlockStateAt(pos)) == strip(settled.state(pos))
     with Sim(settled) as again:
         assert again.init_ticks == 0  # pasting it causes no activity
+
+
+def test_registers_ship_as_zero():
+    with Sim(at_rest()) as sim:
+        assert sim.init_ticks == 0
+        assert set(sim.get(storage_cells())) == {15}   # the cells hold inverted bits

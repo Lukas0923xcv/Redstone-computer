@@ -340,10 +340,28 @@ def build():
     return g, ins, outs
 
 
-if __name__ == "__main__":
-    grid, inputs, outputs = build()
-    with Sim(grid) as sim:
+def storage_cells():
+    """The repeater of every stored bit, both layers."""
+    return [(x, y, word_rows(w)[1] - 1) for y in (CELL_A, CELL_B) for w in WORDS for x in CELL_X]
+
+
+def at_rest():
+    """The module at rest with all registers 0.
+
+    Settling a fresh grid leaves random contents, because the write lanes are still switching
+    on. The cells hold inverted bits, so they are set once everything is quiet and locked.
+    """
+    with Sim(build()[0]) as sim:
         grid = sim.settled_grid()
+    for c in storage_cells():
+        assert grid.cells[c][1]["locked"] == "true"
+        grid.cells[c][1]["powered"] = "true"
+    with Sim(grid) as sim:
+        return sim.settled_grid()
+
+
+if __name__ == "__main__":
+    grid = at_rest()
     target = Path(__file__).with_name("regfile.schem")
     grid.save(target)
     print(target, "size", [h - l + 1 for l, h in zip(*grid.bounds())], "blocks", len(grid.cells))
