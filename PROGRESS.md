@@ -11,7 +11,8 @@ Phase 1 is done. Lukas approved the design on 25.12.2026 (Swiss time), so phase 
 | Assembler, emulator, three acceptance programs | tested in the emulator only |
 | Floor plan, ports, wiring generator | wiring simulated complete, without modules |
 | 8x8 storage prototype | tested, `modules/memory_cell` |
-| The eight modules | not started |
+| Decoder | merged, 10 of 12 rt, tests pass on the lead branch |
+| ALU, registers, RAM, ROM, PC, clock, display | in work, one thread each |
 
 Test output: `reports/phase1_tests.txt`.
 
