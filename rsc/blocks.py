@@ -4,6 +4,7 @@ Axes: x east, y up, z south. Directions passed to the helpers are always the dir
 signal travels; the `facing` property Minecraft wants is derived here.
 """
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -160,6 +161,28 @@ class Grid:
             schem.setBlock(pos, self.state(pos))
         data = VERSIONS["data_versions"][version or TARGET]
         schem.save(str(path.parent), path.stem, SimpleNamespace(value=data))
+
+
+def load(path):
+    """Read a .schem written by Grid.save back into a Grid."""
+    source, grid = mcschematic.MCSchematic(str(path)).getStructure(), Grid()
+    lo, hi = source.getBounds()
+    entities = source.getBlockEntities()
+    for x in range(lo[0], hi[0] + 1):
+        for y in range(lo[1], hi[1] + 1):
+            for z in range(lo[2], hi[2] + 1):
+                state = source.getBlockStateAt((x, y, z)).split("{")[0]
+                name, _, props = state.removeprefix("minecraft:").partition("[")
+                if name == "air":
+                    continue
+                props = dict(p.split("=") for p in props.rstrip("]").split(",")) if props else {}
+                if name == "redstone_wire":
+                    props = {"power": props["power"]}
+                grid.cells[x, y, z] = (name, props)
+                if name == "comparator":
+                    level = re.search(r"OutputSignal:\s*(\d+)", entities[x, y, z])
+                    grid.outputs[x, y, z] = int(level[1])
+    return grid
 
 
 def turn(pos):

@@ -10,30 +10,27 @@ from pathlib import Path
 
 from . import arch, isa
 from .assembler import assemble
-from .blocks import Grid
+from .blocks import Grid, load
 from .emulator import Machine
 from .interconnect import build as build_wiring
 from .interconnect import plan
 from .sim import Sim
 
+ROOT = Path(__file__).resolve().parent.parent
 FIRST_P1 = 19   # rt from pressing START to P1 at the clock's port, measured by the clock's tests
-ORDER = ["clock", "pc", "rom", "decoder", "regfile", "alu", "ram", "display"]
+ORDER = ["clock", "pc", "rom", "decoder", "regfile", "ram", "display", "alu"]
 
 
 @lru_cache
 def at_rest(name):
-    """A part on its own after settling with all inputs 0. Every register and byte is 0 then.
+    """A part on its own, settled with all inputs 0 and with every register and byte 0.
 
+    For modules that is the delivered schematic, which their tests compare with the generator.
     Joining parts that are not at rest would send switch-on glitches into the write strobes.
     """
-    if name == "wiring":
-        grid = build_wiring()
-    else:
-        module = importlib.import_module(f"modules.{name}.generate")
-        if hasattr(module, "at_rest"):
-            return module.at_rest()
-        grid = module.build()[0]
-    with Sim(grid) as sim:
+    if name != "wiring":
+        return load(ROOT / "modules" / name / f"{name}.schem")
+    with Sim(build_wiring()) as sim:
         return sim.settled_grid()
 
 
@@ -159,8 +156,19 @@ class Computer:
                            f"({isa.disassemble(m.rom[m.pc])} at {m.pc}):\n  " + "\n  ".join(bad[:12]))
 
     def shown(self):
-        from modules.display.generate import read_digits
-        return read_digits(lambda cells: self.sim.get([at("display", c) for c in cells]))
+        """The number on the lamps, or a description of a picture that is not a number."""
+        from modules.display.generate import lamps
+        from modules.display.logic import SEGMENTS
+        groups, digits = lamps(), []
+        levels = iter(self.sim.get([at("display", c) for cells in groups.values() for c in cells]))
+        lit = {key: {next(levels) > 0 for _ in cells} for key, cells in groups.items()}
+        for digit in range(3):
+            if any(len(v) > 1 for (d, _), v in lit.items() if d == digit):
+                return "partly lit segments"
+            on = "".join(s for s in "abcdefg" if lit[digit, s] == {True})
+            digits.append({**{s: str(d) for d, s in SEGMENTS.items()}, "": " "}.get(on, "?"))
+        text = "".join(digits)
+        return int(text) if text.strip().isdigit() and " " not in text.strip() else text
 
     def start(self):
         """Press START and stop 1 rt before the first P1."""

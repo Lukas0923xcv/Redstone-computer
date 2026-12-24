@@ -18,9 +18,10 @@ STAGES = {
     "decoder": (["clock", "pc", "rom", "decoder"], CONTROL),
     "regfile": (["clock", "pc", "rom", "decoder", "regfile"], CONTROL + ["LDI"]),
     "ram": (["clock", "pc", "rom", "decoder", "regfile", "ram"], CONTROL + ["LDI", "LD", "ST"]),
-    "alu": (["clock", "pc", "rom", "decoder", "regfile", "ram", "alu"],
-            [n for n in isa.OPS if n not in ("OUT", "HLT")]),
-    "display": (ORDER, [n for n in isa.OPS if n != "HLT"]),
+    "display": (["clock", "pc", "rom", "decoder", "regfile", "ram", "display"],
+                CONTROL + ["LDI", "LD", "ST", "OUT"]),
+    "alu": (["clock", "pc", "rom", "decoder", "regfile", "ram", "display", "alu"],
+            [n for n in isa.OPS if n != "HLT"]),
 }
 
 
