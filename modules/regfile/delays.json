@@ -1,0 +1,56 @@
+{
+ "arcs": [
+  {
+   "from": "RA, RB",
+   "to": "A, B",
+   "rt": 17,
+   "budget": 20
+  },
+  {
+   "from": "P2",
+   "to": "A, B",
+   "rt": 18,
+   "budget": 24
+  },
+  {
+   "from": "D",
+   "to": "write-back latch",
+   "rt": 0,
+   "budget": 4
+  },
+  {
+   "from": "P1",
+   "to": "write-back latch",
+   "rt": 6,
+   "budget": 6
+  },
+  {
+   "from": "P2",
+   "to": "registers",
+   "rt": 11,
+   "budget": 14
+  },
+  {
+   "from": "RD, RWE",
+   "to": "write strobe gate",
+   "rt": 0,
+   "budget": 10
+  },
+  {
+   "from": "RST",
+   "to": "A, B",
+   "rt": 32,
+   "budget": 40
+  }
+ ],
+ "extra": {
+  "D to write-back latch input": 3,
+  "P1 rising to open write-back latch": [
+   5,
+   6
+  ],
+  "shortest hold of RD, RWE after falling P2": -1,
+  "shortest setup of RD, RWE before rising P2": 0,
+  "registers closed before the reset data is released": 10
+ }
+}
