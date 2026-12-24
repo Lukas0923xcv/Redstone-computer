@@ -21,7 +21,8 @@ Test output: `reports/phase1_tests.txt`.
 2. Work in `modules/<name>/` with `generate.py`, the `.schem`, and tests in `tests/test_<name>.py`.
 3. Build with `rsc.blocks.Grid`. Use `run_wire` for wires, `rsc.pla.pla` for two-level logic and `modules/memory_cell` for storage.
 4. Test with `rsc.sim.Bench`, in both engines, in four rotations and at several positions. Check `burnout()` stays below 8.
-5. Propose interface changes in INTERFACE_CHANGES.md. Do not edit `rsc/arch.py`.
+5. Propose interface changes in INTERFACE_CHANGES.md on your branch and message the lead thread ("Design the redstone computer"). Do not edit `rsc/arch.py`.
+6. When all tests pass, message the lead thread with the branch name and the measured delays.
 
 ## Things learned
 
