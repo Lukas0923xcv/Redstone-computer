@@ -1,0 +1,38 @@
+[
+ {
+  "from": "P3",
+  "to": "PC",
+  "measured_rt": 6,
+  "budget_rt": 6
+ },
+ {
+  "from": "T, JMP, BZ, BC, Z, C",
+  "to": "next-PC latch",
+  "measured_rt": 10,
+  "budget_rt": 10
+ },
+ {
+  "from": "PC",
+  "to": "next-PC latch",
+  "measured_rt": 15,
+  "budget_rt": 26
+ },
+ {
+  "from": "P1",
+  "to": "next-PC latch",
+  "measured_rt": 6,
+  "budget_rt": 6
+ },
+ {
+  "from": "RST",
+  "to": "PC",
+  "measured_rt": 14,
+  "budget_rt": 24
+ },
+ {
+  "from": "PC latch, rising P1 to stable input",
+  "to": "",
+  "measured_rt": 10,
+  "budget_rt": null
+ }
+]
