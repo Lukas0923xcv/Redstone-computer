@@ -1,0 +1,81 @@
+# python -m pytest tests/test_display.py -n 4 -v   (24.12.2026, MCHPRS commit 3c93c33)
+# test_every_change_of_value was added afterwards and run separately, see the end.
+[gw3] PASSED tests/test_display.py::test_all_256_values_everywhere[(15, 3, 0)-0-redpiler] 
+[gw1] PASSED tests/test_display.py::test_all_256_values_everywhere[(8, 8, 8)-1-redpiler] 
+[gw0] PASSED tests/test_display.py::test_all_256_values_everywhere[(8, 8, 8)-0-reference] 
+[gw2] PASSED tests/test_display.py::test_all_256_values_everywhere[(8, 8, 8)-3-reference] 
+[gw3] PASSED tests/test_display.py::test_all_256_values_everywhere[(15, 3, 0)-1-reference] 
+[gw0] PASSED tests/test_display.py::test_all_256_values_everywhere[(8, 8, 8)-0-redpiler] 
+[gw1] PASSED tests/test_display.py::test_all_256_values_everywhere[(8, 8, 8)-2-reference] 
+[gw2] PASSED tests/test_display.py::test_all_256_values_everywhere[(8, 8, 8)-3-redpiler] 
+[gw3] PASSED tests/test_display.py::test_all_256_values_everywhere[(15, 3, 0)-1-redpiler] 
+[gw1] PASSED tests/test_display.py::test_all_256_values_everywhere[(8, 8, 8)-2-redpiler] 
+[gw3] PASSED tests/test_display.py::test_all_256_values_everywhere[(15, 3, 0)-2-reference] 
+[gw3] PASSED tests/test_display.py::test_all_256_values_everywhere[(15, 3, 0)-2-redpiler] 
+[gw0] PASSED tests/test_display.py::test_all_256_values_everywhere[(8, 8, 8)-1-reference] 
+[gw2] PASSED tests/test_display.py::test_all_256_values_everywhere[(15, 3, 0)-0-reference] 
+[gw0] PASSED tests/test_display.py::test_all_256_values_everywhere[(15, 3, 0)-3-redpiler] 
+[gw1] PASSED tests/test_display.py::test_all_256_values_everywhere[(31, 20, 17)-1-reference] 
+[gw1] PASSED tests/test_display.py::test_all_256_values_everywhere[(31, 20, 17)-1-redpiler] 
+[gw3] PASSED tests/test_display.py::test_all_256_values_everywhere[(15, 3, 0)-3-reference] 
+[gw2] PASSED tests/test_display.py::test_all_256_values_everywhere[(31, 20, 17)-2-reference] 
+[gw0] PASSED tests/test_display.py::test_all_256_values_everywhere[(31, 20, 17)-0-reference] 
+[gw2] PASSED tests/test_display.py::test_all_256_values_everywhere[(31, 20, 17)-2-redpiler] 
+[gw0] PASSED tests/test_display.py::test_all_256_values_everywhere[(31, 20, 17)-0-redpiler] 
+[gw1] PASSED tests/test_display.py::test_all_256_values_everywhere[(100, 9, 45)-0-reference] 
+[gw0] PASSED tests/test_display.py::test_all_256_values_everywhere[(100, 9, 45)-1-redpiler] 
+[gw1] PASSED tests/test_display.py::test_all_256_values_everywhere[(100, 9, 45)-0-redpiler] 
+[gw3] PASSED tests/test_display.py::test_all_256_values_everywhere[(31, 20, 17)-3-reference] 
+[gw0] PASSED tests/test_display.py::test_all_256_values_everywhere[(100, 9, 45)-2-redpiler] 
+[gw3] PASSED tests/test_display.py::test_all_256_values_everywhere[(31, 20, 17)-3-redpiler] 
+[gw0] PASSED tests/test_display.py::test_all_256_values_everywhere[(100, 9, 45)-3-redpiler] 
+[gw2] PASSED tests/test_display.py::test_all_256_values_everywhere[(100, 9, 45)-1-reference] 
+[gw1] PASSED tests/test_display.py::test_all_256_values_everywhere[(100, 9, 45)-3-reference] 
+[gw2] PASSED tests/test_display.py::test_all_256_values_everywhere[(100, 9, 45)-2-reference] 
+[gw2] PASSED tests/test_display.py::test_setup_and_hold_at_the_budget[redpiler] 
+[gw2] PASSED tests/test_display.py::test_reset[redpiler] 
+[gw2] PASSED tests/test_display.py::test_measured_latch_timing 
+[gw2] PASSED tests/test_display.py::test_value_reaches_the_latch_before_it_opens 
+[gw2] PASSED tests/test_display.py::test_interface 
+[gw2] PASSED tests/test_display.py::test_file_is_the_generated_circuit_at_rest 
+[gw2] PASSED tests/test_display.py::test_missing_parts_are_noticed[0] 
+[gw3] PASSED tests/test_display.py::test_random_order[1] 
+[gw0] PASSED tests/test_display.py::test_random_order[2] 
+[gw2] PASSED tests/test_display.py::test_missing_parts_are_noticed[1] 
+[gw1] PASSED tests/test_display.py::test_random_order[0] 
+[gw2] PASSED tests/test_display.py::test_missing_parts_are_noticed[2] 
+[gw0] PASSED tests/test_display.py::test_setup_and_hold_at_the_budget[reference] 
+[gw0] PASSED tests/test_display.py::test_logic_tables 
+[gw1] PASSED tests/test_display.py::test_reset[reference] 
+[gw3] PASSED tests/test_display.py::test_random_order[3] 
+[gw3] PASSED tests/test_display.py::test_missing_parts_are_noticed[3] 
+============================= slowest 8 durations ==============================
+51.48s call     tests/test_display.py::test_random_order[2]
+51.03s call     tests/test_display.py::test_random_order[0]
+47.98s call     tests/test_display.py::test_random_order[1]
+45.67s call     tests/test_display.py::test_random_order[3]
+26.63s call     tests/test_display.py::test_file_is_the_generated_circuit_at_rest
+19.69s call     tests/test_display.py::test_reset[reference]
+8.15s call     tests/test_display.py::test_setup_and_hold_at_the_budget[reference]
+7.49s call     tests/test_display.py::test_measured_latch_timing
+======================== 49 passed in 112.78s (0:01:52) ========================
+
+# printed by test_random_order, test_reset and test_measured_latch_timing (-s)
+P2 to lamps, slowest of 1040 random changes: 44 rt, burnout count 3
+P2 to lamps, slowest of 1040 random changes: 44 rt, burnout count 3
+P2 to lamps, slowest of 1040 random changes: 44 rt, burnout count 3
+P2 to lamps, slowest of 1040 random changes: 44 rt, burnout count 3
+minimum setup 0 rt, minimum hold 2 rt
+RST to lamps: 58 rt
+RST to lamps: 58 rt
+
+# -k every_change -rP
+P2 to lamps, slowest change in part 4: 44 rt
+P2 to lamps, slowest change in part 2: 44 rt
+P2 to lamps, slowest change in part 0: 44 rt
+P2 to lamps, slowest change in part 6: 44 rt
+P2 to lamps, slowest change in part 5: 44 rt
+P2 to lamps, slowest change in part 3: 44 rt
+P2 to lamps, slowest change in part 7: 44 rt
+P2 to lamps, slowest change in part 1: 44 rt
+8 passed in 31.66s
