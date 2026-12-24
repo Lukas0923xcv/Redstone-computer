@@ -10,7 +10,7 @@
 | V, OUTE held after P2 falls | 2 | 6 |
 | RST rising to a displayed 0 | 58 | none given |
 
-RST has to stay 1 for at least 60 rt. The clock module holds it for one full cycle plus 48 rt.
+Keep RST at 1 for 60 rt or more; shorter pulses were not tested. The clock module holds it for one full cycle plus 48 rt.
 
 ![Front view, lamp states read from the simulator](display_front.png)
 
