@@ -87,6 +87,8 @@ class Grid:
     def paste(self, other, offset=(0, 0, 0)):
         for (x, y, z), (name, props) in other.cells.items():
             self.set((x + offset[0], y + offset[1], z + offset[2]), name, **props)
+        for (x, y, z), level in other.outputs.items():
+            self.outputs[x + offset[0], y + offset[1], z + offset[2]] = level
 
     def bounds(self):
         pts = list(self.cells)
@@ -103,6 +105,10 @@ class Grid:
                 if "facing" in props:
                     props["facing"] = CLOCKWISE[props["facing"]]
             out.cells[pos] = (name, props)
+        for pos, level in self.outputs.items():
+            for _ in range(quarter_turns % 4):
+                pos = turn(pos)
+            out.outputs[pos] = level
         return out
 
     # -- export ------------------------------------------------------------------------

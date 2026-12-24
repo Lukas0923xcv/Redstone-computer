@@ -116,3 +116,17 @@ def test_run_wire_carries_any_length(length):
     ports = {"i": ((0, 1, 0), "east")}, {"o": ((length + 1, 1, 0), "east")}
     with Bench(g, *ports) as b:
         assert [r["o"] for r, _ in b.run([{"i": 1}, {"i": 0}])] == [1, 0]
+
+
+@pytest.mark.parametrize("turns", range(4))
+def test_rotating_keeps_comparator_levels(turns):
+    g = Grid()
+    g.torch((0, 1, 0))
+    g.solid((0, 0, 0))
+    g.comparator((1, 1, 0), "east")
+    g.dust((2, 1, 0))
+    with Sim(g) as s:
+        settled = s.settled_grid()
+    assert settled.outputs == {(1, 1, 0): 15}
+    with Sim(settled, turns=turns) as s:
+        assert s.init_ticks == 0
