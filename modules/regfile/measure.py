@@ -9,7 +9,7 @@ from pathlib import Path
 from rsc import arch
 from rsc.sim import Bench
 
-from .generate import (BITS, CELL_A, CELL_B, CELL_X, DATA_X, GATE_X, LOCK_X, WB_ROW, WORDS, build,
+from .generate import (BITS, CELL_A, CELL_B, CELL_X, DATA_X, GATE_X, WB_ROW, WORDS, build,
                        word_rows)
 
 RESULT = Path(__file__).with_name("delays.json")
