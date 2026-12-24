@@ -1,0 +1,65 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: .
+plugins: xdist-3.9.0, anyio-4.15.1
+created: 4/4 workers
+4 workers [47 items]
+
+scheduling tests via LoadScheduling
+
+[gw0] [  2%] PASSED tests/test_ram.py::test_module_fits_its_box_and_only_ports_touch_the_channel_face 
+[gw3] [  4%] PASSED tests/test_ram.py::test_march_over_every_address_and_bit[True-0-(7, 5, 13)] 
+[gw3] [  6%] PASSED tests/test_ram.py::test_march_over_every_address_and_bit[True-0-(47, 18, 30)] 
+[gw3] [  8%] PASSED tests/test_ram.py::test_march_over_every_address_and_bit[True-2-(0, 0, 0)] 
+[gw3] [ 10%] PASSED tests/test_ram.py::test_march_over_every_address_and_bit[True-2-(7, 5, 13)] 
+[gw3] [ 12%] PASSED tests/test_ram.py::test_march_over_every_address_and_bit[True-2-(47, 18, 30)] 
+[gw3] [ 14%] PASSED tests/test_ram.py::test_march_over_every_address_and_bit[True-3-(0, 0, 0)] 
+[gw3] [ 17%] PASSED tests/test_ram.py::test_march_over_every_address_and_bit[True-3-(7, 5, 13)] 
+[gw3] [ 19%] PASSED tests/test_ram.py::test_march_over_every_address_and_bit[True-3-(47, 18, 30)] 
+[gw3] [ 21%] PASSED tests/test_ram.py::test_clocked_writes_with_no_time_to_spare[False-0-(8, 8, 8)] 
+[gw1] [ 23%] PASSED tests/test_ram.py::test_march_over_every_address_and_bit[False-1-(15, 3, 0)] 
+[gw0] [ 25%] PASSED tests/test_ram.py::test_march_over_every_address_and_bit[False-0-(8, 8, 8)] 
+[gw2] [ 27%] PASSED tests/test_ram.py::test_march_over_every_address_and_bit[False-3-(100, 9, 45)] 
+[gw0] [ 29%] PASSED tests/test_ram.py::test_march_over_every_address_and_bit[True-1-(0, 0, 0)] 
+[gw2] [ 31%] PASSED tests/test_ram.py::test_march_over_every_address_and_bit[True-0-(0, 0, 0)] 
+[gw2] [ 34%] PASSED tests/test_ram.py::test_clocked_writes_with_no_time_to_spare[True-0-(47, 18, 30)] 
+[gw0] [ 36%] PASSED tests/test_ram.py::test_march_over_every_address_and_bit[True-1-(7, 5, 13)] 
+[gw2] [ 38%] PASSED tests/test_ram.py::test_clocked_writes_with_no_time_to_spare[True-1-(0, 0, 0)] 
+[gw2] [ 40%] PASSED tests/test_ram.py::test_clocked_writes_with_no_time_to_spare[True-1-(7, 5, 13)] 
+[gw0] [ 42%] PASSED tests/test_ram.py::test_march_over_every_address_and_bit[True-1-(47, 18, 30)] 
+[gw3] [ 44%] PASSED tests/test_ram.py::test_clocked_writes_with_no_time_to_spare[False-1-(15, 3, 0)] 
+[gw2] [ 46%] PASSED tests/test_ram.py::test_clocked_writes_with_no_time_to_spare[True-2-(0, 0, 0)] 
+[gw0] [ 48%] PASSED tests/test_ram.py::test_clocked_writes_with_no_time_to_spare[True-1-(47, 18, 30)] 
+[gw2] [ 51%] PASSED tests/test_ram.py::test_clocked_writes_with_no_time_to_spare[True-2-(7, 5, 13)] 
+[gw0] [ 53%] PASSED tests/test_ram.py::test_clocked_writes_with_no_time_to_spare[True-2-(47, 18, 30)] 
+[gw2] [ 55%] PASSED tests/test_ram.py::test_clocked_writes_with_no_time_to_spare[True-3-(0, 0, 0)] 
+[gw0] [ 57%] PASSED tests/test_ram.py::test_clocked_writes_with_no_time_to_spare[True-3-(7, 5, 13)] 
+[gw2] [ 59%] PASSED tests/test_ram.py::test_clocked_writes_with_no_time_to_spare[True-3-(47, 18, 30)] 
+[gw3] [ 61%] PASSED tests/test_ram.py::test_clocked_writes_with_no_time_to_spare[False-2-(31, 20, 17)] 
+[gw0] [ 63%] PASSED tests/test_ram.py::test_address_as_data_then_random_traffic 
+[gw3] [ 65%] PASSED tests/test_ram.py::test_clocked_writes_with_no_time_to_spare[False-3-(100, 9, 45)] 
+[gw3] [ 68%] PASSED tests/test_ram.py::test_measured_delays_are_within_budget 
+[gw1] [ 70%] PASSED tests/test_ram.py::test_march_over_every_address_and_bit[False-2-(31, 20, 17)] 
+[gw1] [ 72%] PASSED tests/test_ram.py::test_clocked_writes_with_no_time_to_spare[True-0-(0, 0, 0)] 
+[gw0] [ 74%] PASSED tests/test_ram.py::test_nothing_is_written_without_both_mwe_and_p2 
+[gw1] [ 76%] PASSED tests/test_ram.py::test_clocked_writes_with_no_time_to_spare[True-0-(7, 5, 13)] 
+[gw2] [ 78%] PASSED tests/test_ram.py::test_only_the_addressed_byte_changes 
+[gw3] [ 80%] PASSED tests/test_ram.py::test_removing_a_component_is_noticed[1] 
+[gw2] [ 82%] PASSED tests/test_ram.py::test_bus_stays_quiet_during_writes 
+[gw0] [ 85%] PASSED tests/test_ram.py::test_removing_a_component_is_noticed[0] 
+[gw1] [ 87%] PASSED tests/test_ram.py::test_removing_a_component_is_noticed[3] 
+[gw3] [ 89%] PASSED tests/test_ram.py::test_removing_a_component_is_noticed[2] 
+[gw2] [ 91%] PASSED tests/test_ram.py::test_removing_a_component_is_noticed[6] 
+[gw2] [ 93%] PASSED tests/test_ram.py::test_saved_schematic_is_the_settled_empty_ram 
+[gw0] [ 95%] PASSED tests/test_ram.py::test_removing_a_component_is_noticed[4] 
+[gw1] [ 97%] PASSED tests/test_ram.py::test_removing_a_component_is_noticed[5] 
+[gw3] [100%] PASSED tests/test_ram.py::test_removing_a_component_is_noticed[7] 
+
+============================= slowest 5 durations ==============================
+12.65s call     tests/test_ram.py::test_march_over_every_address_and_bit[False-3-(100, 9, 45)]
+12.58s call     tests/test_ram.py::test_march_over_every_address_and_bit[False-0-(8, 8, 8)]
+12.51s call     tests/test_ram.py::test_march_over_every_address_and_bit[False-2-(31, 20, 17)]
+12.26s call     tests/test_ram.py::test_march_over_every_address_and_bit[False-1-(15, 3, 0)]
+9.18s call     tests/test_ram.py::test_only_the_addressed_byte_changes
+============================= 47 passed in 32.35s ==============================
