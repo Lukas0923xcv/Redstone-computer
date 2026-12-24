@@ -1,0 +1,20 @@
+$ python -m modules.pc.generate
+modules/pc/pc.schem size [44, 8, 45] blocks 2954
+
+$ python -m modules.pc.measure
+   6 of   6  P3 -> PC
+  10 of  10  T, JMP, BZ, BC, Z, C -> next-PC latch
+  15 of  26  PC -> next-PC latch
+   6 of   6  P1 -> next-PC latch
+  14 of  24  RST -> PC
+  10 of   -  PC latch, rising P1 to stable input ->
+
+$ pytest -n 4 -q --durations=5 tests/test_pc.py
+....................................................                     [100%]
+============================= slowest 5 durations ==============================
+36.45s call     tests/test_pc.py::test_every_target_and_every_condition[reference]
+24.45s call     tests/test_pc.py::test_random_steps[reference]
+24.00s call     tests/test_pc.py::test_a_missing_part_is_noticed[0]
+23.30s call     tests/test_pc.py::test_a_missing_part_is_noticed[4]
+22.25s call     tests/test_pc.py::test_a_missing_part_is_noticed[1]
+52 passed in 79.15s (0:01:19)
