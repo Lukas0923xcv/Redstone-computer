@@ -53,21 +53,17 @@ def end_spec(which, h, z, columns, keep=2):
     done.parts = {n: (p._replace(input=p.input and rename(p.input), side=p.side and rename(p.side),
                                  outputs=tuple(map(rename, p.outputs))), s)
                   for n, (p, s) in done.parts.items()}
-    dust = {}
-    for n, cells in done.dust.items():
-        dust.setdefault(rename(n), set()).update(cells)
-    done.dust = dust
+    done.dust.pop("o.-1" if west else None, None)   # bit 0 shifts out into the row SH0, to be joined here
+    done.dust = {rename(n): cells for n, cells in done.dust.items()}
     pins = done.pins()
-    if west:                      # these two leave the box on the other side
+    if west:                      # leaves on the other side
         done.dust.pop("NZ")
-    done.trim()
-    if not west:                  # keep what the flags need up to the last column
-        pass
+    done.trim(keep=["SH0"])
     inside = {n: {c for c in cells if 0 <= c[0] < width} for n, cells in done.dust.items()}
     nets = dict.fromkeys(n.split("@")[0] for p in parts.values() for n in (p.input, p.side, *p.outputs) if n)
     nets |= dict.fromkeys(inside) | dict.fromkeys(n for n, *_ in pins)
     out = [f"box {width} {h} {z} 0 {STRONG}",
-           f"limit {1 if west else width - columns - 2} {columns + 1 if west else width - 2}"]
+           f"limit {1 if west else width - columns - 6} {columns + 5 if west else width - 2}"]
     out += [f"net {n} 0 0 0" for n in nets]
     lo, hi = (1, columns + 5) if west else (width - columns - 6, width - 2)
     out += [part_line(n, p, range(lo + lo % 2, hi + 1, 2)) for n, p in parts.items()]

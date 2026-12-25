@@ -55,11 +55,13 @@ SLICE = {
 # West of bit 0: from the operation ports to the rows.
 WEST = {
     **{op: Part("in", None, None, (net,)) for op, net in
-       (("ADD", "add"), ("OR", "or"), ("SUB", "K3"), ("XOR", "K2"), ("AND", "K1"), ("SHR", "SHR"))},
+       (("ADD", "add"), ("OR", "or"), ("SUB", "K3"), ("XOR", "xor"), ("AND", "and"), ("SHR", "SHR"))},
     "add_K2": Part("repeater", "add", None, ("K2",)),
     "add_AR": Part("repeater", "add", None, ("AR",)),
     "or_K1": Part("repeater", "or", None, ("K1",)),
     "or_K2": Part("repeater", "or", None, ("K2",)),
+    "xor_K2": Part("repeater", "xor", None, ("K2",)),
+    "and_K1": Part("repeater", "and", None, ("K1",)),
     "sub_K1": Part("repeater", "K3", None, ("K1",)),
     "sub_AR": Part("repeater", "K3", None, ("AR",)),
     "K1_EN": Part("repeater", "K1", None, ("EN",)),

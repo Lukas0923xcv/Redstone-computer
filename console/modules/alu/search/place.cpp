@@ -39,10 +39,11 @@ struct Comp {
     vector<int> xs;  // allowed x for ports
     int face = -1; bool fixed = false;
 };
-struct Pin { Ref r; vector<V> c; int role; };  // role 0 source, 1 sink, 2 sink that must stay strong
+struct Pin { Ref r; vector<V> c; int role; bool fixed = false; };  // role 0 source, 1 sink, 2 sink that must stay strong
 struct Op { V p; int k; };                      // k: 0 dust, 1 solid, 2 air
 
 int P, H, Z, wrapx, tight;
+const int ENTRY = 7;  // most dust from a new part to finished wiring
 vector<Net> nets; vector<Comp> comps;
 vector<vector<V>> fixedDust;  // finished wiring around the box, by net
 int X0 = 1, X1 = 0;           // x range for new parts
@@ -272,6 +273,8 @@ void route(int n) {
     vector<Pin> pins;
     for (int ci : partsOf[n]) if (S.c[ci].placed) for (auto &q : compPins(S.c[ci])) if (q.r.net == n) {
         for (V &c : q.c) c.x -= nets[n].global ? 0 : q.r.off * P;
+        q.fixed = S.c[ci].fixed;
+        if (q.fixed && !wrapx && none_of(q.c.begin(), q.c.end(), inside)) continue;  // cut off with the rest of its slice
         pins.push_back(q);
     }
     S.miss[n] = 0; S.pen[n] = 0;
@@ -420,7 +423,11 @@ void route(int n) {
     };
     if (!nets[n].row) for (auto &s : pins) if (s.role == 0) {
         flood(touch(s), -1);
-        for (auto &t : pins) if (t.role) {
+        if (!s.fixed && !fixedDust[n].empty()) {  // reach finished wiring while still strong
+            int best = 99; for (V c : fixedDust[n]) if (dist_[id(c)] >= 0) best = min(best, dist_[id(c)]);
+            S.pen[n] += max(0, best - ENTRY) * 4;
+        }
+        for (auto &t : pins) if (t.role && !t.fixed) {
             int best = 99; for (V c : touch(t)) if (dist_[id(c)] >= 0) best = min(best, dist_[id(c)]);
             int lim = t.r.lim >= 0 ? t.r.lim : t.role == 2 ? tight : 9;
             if (s.r.lim >= 0) lim = min(lim, s.r.lim);

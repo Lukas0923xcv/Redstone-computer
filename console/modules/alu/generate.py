@@ -6,7 +6,7 @@ and writes alu.schem and the block count.
 """
 from pathlib import Path
 
-from console import arch
+from console.check import ACTIVE
 from console.modules.alu.layout import read, repeat, shift
 from console.modules.alu.netlist import EAST, PITCH, ROWS, SLICE, WEST
 from rsc.blocks import DIRS, Grid, add
@@ -16,6 +16,7 @@ HERE = Path(__file__).parent
 BITS = 8
 WEST_COLUMNS = 8      # x of bit 0
 WEAK = 6              # level that is sure to come out of a comparator on a row
+CHAIN = {f"Cc{i}" for i in range(BITS - 1)}
 CARRY = 6             # least level a carry may have when it leaves a bit
 KEEP = 2              # finished slices the end sections were searched against
 
@@ -31,7 +32,8 @@ def circuit():
     c = repeat(read(HERE / "layout_slice.txt", SLICE), BITS, PITCH, ROWS, WEST_COLUMNS)
     # Bit 0 shifts out into the row that takes it to the carry flag.
     c.parts["SH0"] = c.parts["SH0"][0]._replace(outputs=("SH0",)), c.parts["SH0"][1]
-    c.dust.setdefault("SH0", set()).update(c.dust.pop("o.-1", ()))
+    c.dust.pop("o.-1", None)
+    c.trim(keep=["SH0"])   # the end sections were searched against trimmed slices too
     c.join(read(HERE / "layout_west.txt", WEST))
     c.join(moved(read(HERE / "layout_east.txt", EAST), WEST_COLUMNS + (BITS - KEEP) * PITCH))
     c.trim()
@@ -74,7 +76,7 @@ def needed(c, name):
     part, spot = c.parts[name]
     if part.kind != "comparator":
         return 1
-    if name.startswith("Cc"):      # enough to reach the place for a repeater in the next bit
+    if name in CHAIN:      # enough to reach the place for a repeater in the next bit
         return CARRY
     net, first = part.outputs[0], add(spot.pos, spot.travel)
     links, far, todo, need = c.links(net), {first: 1}, [first], 1
@@ -136,11 +138,13 @@ def refresh(c, net, weak=None, level=15, watch=None):
             for best in sorted(spots, key=lambda q: levels[q]):
                 c.refresh[best] = net, travel_of(back[best], best)
                 new, _ = spread(c, net, links, start, level if source == weak else 15)
-                if all(max(new.get(q, 0) for q in cells) <= most for cells, _, _, most in sinks if cells):
+                if all(max(new.get(q, 0) for q in cells) <= most for cells, _, _, most in sinks if cells) \
+                        and all(reaches(c, links, a, b) for a, role, _ in ends if role == "out"
+                                for b, *_ in sinks if a and b and reaches(c, links, a, b, blind=True)):
                     break
                 del c.refresh[best]
             else:
-                raise ValueError(f"{net}: every place for a repeater makes a signal too strong")
+                raise ValueError(f"{net}: no place for a repeater that suits all sources")
         for cells, _, name, _ in sinks:
             if name == watch and cells:
                 seen = min(seen, max(levels.get(q, 0) for q in cells))
@@ -151,12 +155,14 @@ def travel_of(p, q):
     return next((d for d in DIRS if add(p, d) == q), "north")
 
 
-def reaches(c, links, start, goal, without=()):
+def reaches(c, links, start, goal, without=(), blind=False):
+    """blind: as if there were no repeaters"""
     seen, todo = set(start), list(start)
     while todo:
         p = todo.pop()
         for q in links[p]:
-            if q in seen or q in without or q in c.refresh and add(p, c.refresh[q][1]) != q:
+            against = any(r in c.refresh and add(p, c.refresh[r][1]) != q for r in (p, q))
+            if q in seen or q in without or against and not blind:
                 continue
             seen.add(q)
             todo.append(q)
@@ -167,6 +173,10 @@ def build():
     """Returns (grid, inputs, outputs); ports are {name: (cell, travel direction)}."""
     c, grid = circuit(), Grid()
     c.build(grid)
+    (west, _, _), (east, _, _) = grid.bounds()
+    live = [x for (x, _, _), (kind, _) in grid.cells.items() if kind in ACTIVE]
+    for x in {min(west, min(live) - 1), max(east, max(live) + 1)}:
+        grid.solid((x, 0, 0))       # the outer columns belong to the box: nothing else goes there
     ports = {"in": {}, "out": {}}
     for name, (part, spot) in c.parts.items():
         if part.kind in ports:

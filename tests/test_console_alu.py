@@ -10,7 +10,7 @@ from console import arch
 from console.check import check_interface
 from console.modules.alu.generate import build, circuit
 from console.modules.alu.measure import measure
-from rsc.blocks import add, load
+from rsc.blocks import load
 from rsc.sim import Bench, Sim
 
 HERE = Path(__file__).parent.parent / "console/modules/alu"
@@ -215,13 +215,11 @@ def test_d_stays_0_without_an_operation(redpiler):
 
 
 def test_measured_delays_are_within_budget_and_saved():
-    worst = measure()
-    for arc, rt in worst.items():
-        print(f"{arc}: {rt} rt")
-    for a, b, rt, _ in arch.ALU.arcs:
-        assert worst[f"{a} -> {b}"] <= rt
-    assert worst["operation -> D off"] <= 12
-    assert json.loads((HERE / "delays.json").read_text()) == worst
+    arcs = measure()
+    for arc in arcs:
+        print("{from} -> {to}: {measured_rt} rt of {budget_rt}".format(**arc))
+        assert arc["measured_rt"] <= arc["budget_rt"]
+    assert json.loads((HERE / "delays.json").read_text()) == arcs
 
 
 def test_interface():

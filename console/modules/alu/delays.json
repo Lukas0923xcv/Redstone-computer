@@ -1,0 +1,50 @@
+[
+ {
+  "from": "A, B, operation",
+  "to": "D",
+  "measured_rt": 22,
+  "budget_rt": 24
+ },
+ {
+  "from": "A, B, operation",
+  "to": "flag capture latch",
+  "measured_rt": 25,
+  "budget_rt": 28
+ },
+ {
+  "from": "P1",
+  "to": "flag capture latch",
+  "measured_rt": 3,
+  "budget_rt": 5
+ },
+ {
+  "from": "HIT, FE",
+  "to": "flag latch",
+  "measured_rt": 0,
+  "budget_rt": 4
+ },
+ {
+  "from": "P2",
+  "to": "flag latch",
+  "measured_rt": 4,
+  "budget_rt": 5
+ },
+ {
+  "from": "P2",
+  "to": "Z, C",
+  "measured_rt": 6,
+  "budget_rt": 8
+ },
+ {
+  "from": "RST",
+  "to": "Z, C",
+  "measured_rt": 8,
+  "budget_rt": 24
+ },
+ {
+  "from": "operation",
+  "to": "D off",
+  "measured_rt": 9,
+  "budget_rt": 12
+ }
+]

@@ -94,22 +94,22 @@ class Circuit:
                         out[c].append(q)
         return out
 
-    def trim(self):
-        """Drop dust that ends at no part."""
+    def trim(self, keep=()):
+        """Drop dust that ends at no part, except in the nets `keep`."""
         used = {}
         for net, near, *_ in self.pins():
             used.setdefault(net, set()).update(near)
         solids = self.solids()
-        for net in list(self.dust):
+        for net in set(self.dust) - set(keep):
             links = self.links(net, solids)
-            keep = set(self.dust[net])
+            left = set(self.dust[net])
             while True:
-                loose = {c for c in keep if c not in used.get(net, ())
-                         and sum(n in keep for n in links[c]) < 2}
+                loose = {c for c in left if c not in used.get(net, ())
+                         and sum(n in left for n in links[c]) < 2}
                 if not loose:
                     break
-                keep -= loose
-            self.dust[net] = keep
+                left -= loose
+            self.dust[net] = left
 
     # -- blocks ----------------------------------------------------------------------------
     def build(self, grid):

@@ -72,7 +72,10 @@ def measure(count=2500):
                              {"RST": 1}, {"RST": 0}], per_output=True)
             note("RST -> Z, C", res[5][1], ["Z", "C"])
     worst["HIT, FE -> flag latch"] = flag_setup()
-    return worst
+    budgets = {f"{a} -> {b}": rt for a, b, rt, _ in arch.ALU.arcs} | {"operation -> D off": 12}
+    assert set(worst) == set(budgets)
+    return [dict(zip(("from", "to"), arc.split(" -> ")), measured_rt=worst[arc], budget_rt=rt)
+            for arc, rt in budgets.items()]
 
 
 def flag_setup():
@@ -100,5 +103,5 @@ def flag_setup():
 if __name__ == "__main__":
     result = measure()
     Path(__file__).with_name("delays.json").write_text(json.dumps(result, indent=1) + "\n")
-    for arc, rt in result.items():
-        print(f"{rt:3} rt  {arc}")
+    for arc in result:
+        print("{measured_rt:3} rt of {budget_rt:3}  {from} -> {to}".format(**arc))
