@@ -1,30 +1,27 @@
 # Progress
 
-## State on 24.12.2026
+## State on 25.12.2026
 
-Phase 1 is done. Lukas approved the design on 25.12.2026 (Swiss time), so phase 2 can start: one thread per module.
+All three phases are done in the simulator. `computer.schem` holds Fibonacci and passes the three acceptance programs. What is left is Lukas's check in vanilla 26.3, listed in `reports/test_report.md`.
 
 | Item | State |
 |---|---|
 | MCHPRS driver (`sim/`, `rsc/sim.py`) | works, reference engine and Redpiler |
-| 1-bit full adder | tested, `modules/full_adder` |
-| Assembler, emulator, three acceptance programs | tested in the emulator only |
-| Floor plan, ports, wiring generator | wiring simulated complete, without modules |
-| 8x8 storage prototype | tested, `modules/memory_cell` |
-| Decoder, RAM, ROM, clock, PC, register file, display | merged, each module's own tests pass |
-| ALU | in work |
-| Integration (`rsc/computer.py`, `tests/test_integration.py`) | the seven merged modules match the emulator on random programs |
+| Eight modules in `modules/` | merged, each module's own tests pass, no interface changes were needed |
+| Clock spacing | 20/24/106 rt from measured delays (`rsc/measured.py`), 15.0 s per instruction |
+| `rsc/computer.py` | joins the modules, writes `computer.schem` or a ROM, runs in step with the emulator |
+| `tests/test_computer.py` | acceptance tests on the delivered file |
 
-Test output: `reports/phase1_tests.txt`.
+If something fails in vanilla: find the first wrong signal, reproduce the rule as a test in `tests/test_simulator.py`, fix the generator of that module, rebuild its `.schem` and `computer.schem` (`python -m rsc.computer programs/fibonacci.asm -o computer.schem`), run all tests again. Never edit a schematic by hand.
 
-## Starting a module (phase 2)
+## Changing a module
 
 1. Read the interface rules and your module's section in ARCHITECTURE.md. `rsc/arch.py` holds the same data for code.
 2. Work in `modules/<name>/` with `generate.py`, the `.schem`, and tests in `tests/test_<name>.py`.
 3. Build with `rsc.blocks.Grid`. Use `run_wire` for wires, `rsc.pla.pla` for two-level logic and `modules/memory_cell` for storage.
 4. Test with `rsc.sim.Bench`, in both engines, in four rotations and at several positions. Check `burnout()` stays below 8.
-5. Propose interface changes in INTERFACE_CHANGES.md on your branch and message the lead thread ("Design the redstone computer"). Do not edit `rsc/arch.py`.
-6. When all tests pass, message the lead thread with the branch name and the measured delays.
+5. Propose interface changes in INTERFACE_CHANGES.md first. Do not edit `rsc/arch.py` alone.
+6. Put new delays into `rsc/measured.py`, check the spacing with `python -m rsc.timing`, rebuild `computer.schem`.
 
 ## Things learned
 
