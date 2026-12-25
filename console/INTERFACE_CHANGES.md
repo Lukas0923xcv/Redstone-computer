@@ -19,3 +19,4 @@ Decision of the lead (2026-12-25): no second row, since an output there cannot r
 2026-12-25, rom: in `console/arch.py`, change the ROM's size from (72, 32, 48) to (52, 36, 48). Why: eight layers of 16 words are 35 blocks high, but the module gets 22 columns narrower. Effect on other modules: none, the ports stay at y = 1.
 
 Decision (lead, 2026-12-25): accepted.
+- LD and ST: the ALU adds rb to every address, and for ST rb is the data. Found when the joined computer ran its first ST (5 + 12 = 17 was written instead of 5). The address is now ra >> 1, through SHR. Changes control, the emulator and Pong.

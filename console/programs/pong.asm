@@ -16,21 +16,22 @@
 ; -- the court ----------------------------------------------------------------------------
         LDI r1, 1
         LDI r2, 128
-        LDI r5, 226         ; byte 2 modulo 32, so that the carry ends the loop
+        LDI r6, 2           ; an address is twice the number of the byte
+        LDI r5, 196         ; byte 2 modulo 32, so that the carry ends the loop
 sides:  ST  [r5], r1
-        ADD r5, r5, r1
+        ADD r5, r5, r6
         ST  [r5], r2
-        ADD r5, r5, r1
+        ADD r5, r5, r6
         BC  walls
         JMP sides
 walls:  LDI r2, 255
-        LDI r5, 2
+        LDI r5, 4
         ST  [r5], r2
-        ADD r5, r5, r1
+        ADD r5, r5, r6
         ST  [r5], r2
-        LDI r5, 30
+        LDI r5, 60
         ST  [r5], r2
-        ADD r5, r5, r1
+        ADD r5, r5, r6
         ST  [r5], r2
         LDI r3, LEFT
         LDI r4, RIGHT
@@ -69,12 +70,13 @@ other:  LDI r5, FLIPXY      ; undo the left-right flip and flip up-down
 
 ; -- a point. The scores are the two bytes of the top row, filled from the outside. ---------
 lost_l: ERASE r1, r0
-        LDI r7, 1
+        LDI r7, 2
         LD  r5, [r7]        ; right player
         SHR r5, r5
         LDI r1, 128
         OR  r5, r5, r1
         ST  [r7], r5
+        LDI r7, 1
         JMP won
 lost_r: ERASE r1, r0
         LD  r5, [r0]        ; left player

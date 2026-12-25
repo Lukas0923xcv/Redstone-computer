@@ -16,10 +16,11 @@ from rsc.assembler import AsmError, assemble
 from rsc.blocks import DIRS, Grid
 from rsc.sim import Sim
 
-from . import arch, isa, panel
+from . import arch, isa, panel, timing
 from .emulator import Machine
 from .floorplan import FLOOR, PLAN, Layout, part, router
 
+MODULES = Path(__file__).resolve().parent / "modules"
 CONTROLS = ["ADD", "SUB", "AND", "OR", "XOR", "SHR", "CE", "FE", "RWE", "MRE", "MWE", "PIX", "SET",
             "CLR", "HALT", "SHORT", "LONG"]
 SHORT = {"NOP", "LDI", "IN", "JMP", "JK", "BZ", "BC", "BN", "HLT"}
@@ -35,6 +36,12 @@ def layout():
 @lru_cache(None)
 def wires():
     return router(layout())
+
+
+@lru_cache(None)
+def spacing():
+    """Clock spacing from the measured module delays and the routed wires."""
+    return {k: timing.spacing(v) for k, v in timing.constraints(timing.Wires(wires())).items()}
 
 
 def settled(grid):
@@ -69,15 +76,26 @@ def rom_part(words):
     return oriented("rom", settled(rom(words)[0]))
 
 
-def build(words, clock=None):
+@lru_cache(None)
+def clock_part():
+    from .modules.clock.generate import build as clock
+    grid, ins, outs = clock(spacing())
+    ports = {n: c for n, (c, _) in {**ins, **outs}.items()}
+    if ports != {n: tuple(c) for n, (c, _) in
+                 json.loads((MODULES / "clock" / "ports.json").read_text()).items()}:
+        raise ValueError(f"the clock needs another box for {spacing()}, plan the floor again")
+    return oriented("clock", settled(grid))
+
+
+def build(words):
     """(grid with its corner at (0, 0, 0), offset added to layout coordinates)"""
     g = Grid()
     g.paste(wiring())
     for name in layout().place:
         if name == "rom":
             grid = rom_part(words)
-        elif name == "clock" and clock is not None:
-            grid = oriented("clock", settled(clock))
+        elif name == "clock":
+            grid = clock_part()
         else:
             _, _, turns, flip = layout().place[name]
             grid = part(name, turns, flip)[0]
@@ -106,13 +124,15 @@ def expected(m):
         probe.rom[m.pc] = word & ~(7 << 9) | 1 << 9
         probe.step()
         d = probe.regs[1]
-    elif name in isa.PIXEL or name in ("LD", "ST"):
+    elif name in isa.PIXEL:
         d = a + b & 255
+    elif name in ("LD", "ST"):
+        d = a >> 1
     else:
         d = {"LDI": word & 255, "IN": m.keys}.get(name, 0)
-    out = {op: int(name == op) for op in ("SUB", "AND", "OR", "XOR", "SHR")}
+    out = {op: int(name == op) for op in ("SUB", "AND", "OR", "XOR")}
     pixel = name in isa.PIXEL
-    out |= {"ADD": int(name in ("ADD", "LD", "ST") or pixel), "CE": int(name == "ADD"),
+    out |= {"ADD": int(name == "ADD" or pixel), "SHR": int(name in ("SHR", "LD", "ST")), "CE": int(name == "ADD"),
             "FE": int(name in isa.FLAGS), "RWE": int(name in isa.WRITES_RD),
             "MRE": int(name == "LD"), "MWE": int(name == "ST"), "PIX": int(pixel),
             "SET": int(pixel and word & 1), "CLR": int(pixel and word >> 1 & 1),
@@ -130,8 +150,8 @@ class Mismatch(AssertionError):
 class Console:
     """A build in the simulator next to the emulator running the same ROM."""
 
-    def __init__(self, words, clock=None, grid=None, **kw):
-        built, shift = build(words, clock)
+    def __init__(self, words, grid=None, **kw):
+        built, shift = build(words)
         self.grid, self.model = grid or built, Machine(words)
         self.sim = Sim(self.grid, **{"redpiler": True, **kw})
         self.time = self.last_p2 = 0

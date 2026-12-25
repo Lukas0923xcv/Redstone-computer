@@ -20,7 +20,7 @@ from .layout import Layout, step
 from .placement import PLACEMENTS
 
 # Rising edge to rising edge at the ports, in rt. "short" is the P3-P1 of a short cycle.
-SPACING = {"P1-P2": 13, "P1-P2 long": 45, "P2-P3": 12, "P3-P1": 70, "P3-P1 short": 42}
+SPACING = {"P1-P2": 13, "P1-P2 long": 46, "P2-P3": 9, "P3-P1": 67, "P3-P1 short": 51}
 W = arch.PULSE
 CLEAR = 65          # RST rises at least this long after the last P2
 SETTLE = 8          # and this long after the last falling P3

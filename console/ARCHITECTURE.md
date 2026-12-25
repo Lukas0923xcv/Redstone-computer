@@ -21,9 +21,9 @@ Rules from the first computer still hold: Python generates every block, vanilla 
 | 0 | NOP | nothing | short |
 | 1..6 | ADD SUB AND OR XOR SHR rd, ra, rb | as before, set Z and C | normal |
 | 7 | LDI rd, imm8 | rd = imm8 | short |
-| 8 | LD rd, [ra] | rd = RAM[ra mod 32] | long |
+| 8 | LD rd, [ra] | rd = RAM[(ra >> 1) mod 32] | long |
 | 8, bit 0 = 1 | IN rd | rd = pending keys in bits 0..3, then none is pending | short |
-| 9 | ST [ra], rb | RAM[ra mod 32] = rb | long |
+| 9 | ST [ra], rb | RAM[(ra >> 1) mod 32] = rb | long |
 | 10, bits 1..0 = 0 | TEST ra, rb | p = ra + rb; C = pixel p | long |
 | 10, 1 | PLOT ra, rb | same, and pixel p = 1 | long |
 | 10, 2 | ERASE ra, rb | same, and pixel p = 0 | long |
@@ -35,6 +35,8 @@ Rules from the first computer still hold: Python generates every block, vanilla 
 | 15 | BN a | branch if C = 0 and no key is pending | short |
 
 Pixel p = 16 * y + x, from the top left. It is bit p mod 8 of byte p div 8. Pixel instructions also set Z if p = 0. In all pixel instructions other than MOVE, rd is 0 in the instruction word.
+
+An address of LD and ST counts in steps of 4 pixels: 4 * y + x div 4, bit 0 is ignored. So byte n has the addresses 2n and 2n + 1.
 
 JK adds by OR: bits 3 and 4 of `a` must be 0, which the assembler checks.
 
@@ -78,16 +80,17 @@ Expected spacing, to be set from measured delays: P1-P2 13 rt (long: 45), P2-P3 
 
 | Output | 1 for |
 |---|---|
-| ADD | ADD, LD (not IN), ST, TEST, PLOT, ERASE, MOVE |
+| ADD | ADD, TEST, PLOT, ERASE, MOVE |
 | CE | ADD only: the carry goes to C |
-| SUB AND OR XOR SHR | that instruction |
+| SUB AND OR XOR | that instruction |
+| SHR | SHR, LD (not IN), ST |
 | FE | the six ALU and four pixel instructions: flags change |
 | RWE | ALU, pixel, LDI, LD, IN |
 | MRE, MWE | LD (not IN), ST |
 | PIX, SET, CLR | opcode 10, with bit 0, with bit 1 |
 | HALT, SHORT, LONG | HLT; NOP LDI IN JMP JK BZ BC BN HLT; LD ST and opcode 10 |
 
-ADD for LD and ST passes the address through the ALU; the assembler leaves rb = 0. D = immediate for LDI, the pending keys for IN, else 0. KEY0..3 are pulses of 10 rt or longer at any time. Each sets a latch. KP = any pending, KI = number of the lowest pending one. KP, KI and D must only change within 16 rt after P2 rises, never at another time, because the pc latches them. At P2, IN clears all pending keys and JK clears the one KI names; a key pressed at that same moment may be lost. RST clears all.
+For LD and ST the address passes the ALU as A >> 1, the only operation that ignores B, which is the byte ST writes. So an address register holds twice the byte number and its lowest bit does not matter. D = immediate for LDI, the pending keys for IN, else 0. KEY0..3 are pulses of 10 rt or longer at any time. Each sets a latch. KP = any pending, KI = number of the lowest pending one. KP, KI and D must only change within 16 rt after P2 rises, never at another time, because the pc latches them. At P2, IN clears all pending keys and JK clears the one KI names; a key pressed at that same moment may be lost. RST clears all.
 
 **regfile**: r1..r7 with two read ports and the W latch, as in the first computer. New: W is an output, the registers take M when MRE = 1 and W otherwise (M is 0 when MRE = 0), and INH = 1 blocks the write.
 

@@ -78,12 +78,12 @@ class Machine:
         elif name == "LDI":
             self.write(rd, word & 255)
         elif name == "LD":
-            self.write(rd, self.ram[a % isa.RAM_BYTES])
+            self.write(rd, self.ram[(a >> 1) % isa.RAM_BYTES])
         elif name == "IN":
             self.write(rd, self.keys)
             self.keys = 0
         elif name == "ST":
-            self.ram[a % isa.RAM_BYTES] = b
+            self.ram[(a >> 1) % isa.RAM_BYTES] = b
         elif name == "JK":
             if self.keys:
                 k = min(k for k in range(isa.KEYS) if self.keys >> k & 1)
