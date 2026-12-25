@@ -157,7 +157,7 @@ impl Board {
                     }
                     // The path must not enter cells it keeps empty itself; only near vias.
                     let (mut n, mut ok) = (node, true);
-                    for _ in 0..12 {
+                    for _ in 0..40 {
                         if n == NONE || back[n].0 == NONE {
                             ok &= n != void;
                             break;
@@ -248,12 +248,13 @@ fn main() {
         nets.push(Net { weight: r[0], hub: pins[0], ends: pins[1..].to_vec(), tree: vec![], voids: vec![] });
     }
     let mut clash = vec![];
+    let (mut least, mut since) = (usize::MAX, 0);
     for r in 0..rounds {
-        let pressure = 0.5 * 1.3f64.powi(r.min(25) as i32);
+        let pressure = 0.5 * 1.3f64.powi(r.min(12) as i32);
         for i in 0..count {
             let i = (i + r * 7) % count; // so that no net always chooses last
             let dust: Vec<usize> = nets[i].tree.iter().map(|t| t.0).collect();
-            if r > 0
+            if !dust.is_empty()
                 && r % 10 != 0
                 && dust.iter().all(|&n| b.others(n, i, true) == 0)
                 && nets[i].voids.iter().all(|&n| b.others(n, i, false) == 0)
@@ -269,10 +270,7 @@ fn main() {
             if let Some((tree, voids)) = b.grow(i, &nets[i], pressure) {
                 nets[i].tree = tree;
                 nets[i].voids = voids;
-            } else if dust.is_empty() {
-                println!("shared 0 {i}");
-                return;
-            }
+            } // else keep the old way, or none, until the prices have changed
             for t in &nets[i].tree {
                 b.users[t.0].push(i);
             }
@@ -283,7 +281,7 @@ fn main() {
         clash = (0..total)
             .filter(|&n| b.users[n].len() > 1 || b.users[n].iter().any(|&u| b.voids[n].iter().any(|&v| v != u)))
             .collect();
-        if clash.is_empty() {
+        if clash.is_empty() && nets.iter().all(|n| !n.tree.is_empty()) {
             for net in &nets {
                 let parts: Vec<String> = net
                     .tree
@@ -294,11 +292,20 @@ fn main() {
             }
             return;
         }
+        if std::env::var_os("ROUTE_LOG").is_some() {
+            eprintln!("round {r}: {} shared, {:?} without a way", clash.len(), (0..count).filter(|&i| nets[i].tree.is_empty()).collect::<Vec<_>>());
+        }
+        since = if clash.len() < least { 0 } else { since + 1 };
+        least = least.min(clash.len());
+        if since > 40 {
+            break; // the ports are too close together somewhere
+        }
         for &n in &clash {
-            b.history[n] += 0.5;
+            b.history[n] += 1.0;
         }
     }
     let mut who: Vec<usize> = clash.iter().flat_map(|&n| b.users[n].iter().chain(&b.voids[n]).copied().collect::<Vec<_>>()).collect();
+    who.extend((0..count).filter(|&i| nets[i].tree.is_empty()));
     who.sort();
     who.dedup();
     let who: Vec<String> = who.iter().map(|v| v.to_string()).collect();

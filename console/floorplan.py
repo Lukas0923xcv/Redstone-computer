@@ -25,7 +25,8 @@ HERE = Path(__file__).resolve().parent
 PLAN = HERE / "floorplan.json"
 LAYERS = 3
 FLOOR = 2 * LAYERS            # y of the module floors
-PORT_GAP, SIDE_GAP = 7, 2     # free blocks a module wants in front of a face with ports, without
+PORT_GAP, FULL_GAP = 5, 5     # free blocks in front of a face with ports, and more if it is full
+SIDE_GAP = 2                  # in front of a face without ports
 VIEW = 10                     # blocks between the screen and the panel
 EDGE = 6                      # room for wires around the modules
 REACH = 12                    # blocks of wire per rt, for the search only
@@ -145,8 +146,9 @@ class Layout:
         """Ground the module claims, with half of the free space around it."""
         x, z, turns, flip = self.place[name]
         sx, _, sz = self.size(name)
-        faces = {d for _, d in part(name, turns, flip)[1].values()}
-        gap = {d: PORT_GAP if d in faces else SIDE_GAP for d in ("north", "south", "east", "west")}
+        faces = [d for _, d in part(name, turns, flip)[1].values()]
+        gap = {d: PORT_GAP + round(FULL_GAP * 2 * faces.count(d) / width) if d in faces else SIDE_GAP
+               for d, width in (("north", sx), ("south", sx), ("east", sz), ("west", sz))}
         return x - gap["west"], z - gap["north"], x + sx + gap["east"], z + sz + gap["south"]
 
     def overlap(self):
@@ -232,7 +234,8 @@ def router(layout, rounds=120):
     front = layout.place["screen"][1] + layout.size("screen")[2]
     z1 = pz - 2
     # In front of the screen only the lowest layer is allowed, so that nothing hides the picture.
-    walls = [(2 * k + 1, x, z) for k in range(1, LAYERS) for x in range(x0, x1 + 1, 2)
+    left, right = layout.place["screen"][0], layout.place["screen"][0] + layout.size("screen")[0]
+    walls = [(2 * k + 1, x, z) for k in range(1, LAYERS) for x in range(x0, x1 + 1, 2) if left - 4 <= x < right + 4
              for z in range(front // 2 * 2 + 2, z1 + 1, 2)]
     nets = {n: ([pins[p] for p in d], [pins[p] for p in s]) for n, d, s in arch.nets()
             if all(p in pins for p in d + s)}
@@ -256,7 +259,7 @@ def main():
     seconds = float(sys.argv[1]) if len(sys.argv) > 1 else 3
     seeds = int(sys.argv[2]) if len(sys.argv) > 2 else 8
     found = {json.dumps(p): c for s in range(seeds) for c, overlap, p in search(seconds, s) if not overlap}
-    places = [json.loads(p) for p in sorted(found, key=found.get)[:4]]
+    places = [json.loads(p) for p in sorted(found, key=found.get)[:8]]
     best = None
     with ProcessPoolExecutor(4) as pool:
         for place, result in zip(places, pool.map(wired, places)):
