@@ -112,6 +112,18 @@ class Grid:
             out.outputs[pos] = level
         return out
 
+    def mirrored(self):
+        """Copy with east and west swapped (x becomes -x)."""
+        out = Grid()
+        swap = {"east": "west", "west": "east"}
+        for (x, y, z), (name, props) in self.cells.items():
+            props = dict(props)
+            if "facing" in props:
+                props["facing"] = swap.get(props["facing"], props["facing"])
+            out.cells[-x, y, z] = (name, props)
+        out.outputs = {(-x, y, z): level for (x, y, z), level in self.outputs.items()}
+        return out
+
     # -- export ------------------------------------------------------------------------
     def _kind(self, pos):
         return self.cells.get(pos, ("air", {}))[0]

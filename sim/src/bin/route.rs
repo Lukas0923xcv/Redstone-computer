@@ -3,6 +3,7 @@
 //! stdin:   x-nodes z-nodes layers rounds
 //!          cut K, then K lines "node node": upper-layer edges blocked by the staircase of a
 //!          port, for dust and for staircases below it
+//!          walls W, then one line with W nodes that no wire may use
 //!          nets N, then N lines "weight hub pin pin ..."
 //! stdout:  one line per net, "node parent node parent ..." from the hub outwards,
 //!          or "shared K net net ..." if K nodes are still contested after all rounds.
@@ -26,6 +27,7 @@ impl PartialOrd for Item {
 }
 
 const NONE: usize = usize::MAX;
+const WALL: usize = usize::MAX - 1;
 const AGAINST: f64 = 1.6; // price factor for running across a layer's main direction
 
 struct Board {
@@ -143,7 +145,9 @@ impl Board {
                     let Some(mut p) = self.price(next, id, true, pressure) else { continue };
                     p *= factor;
                     if void != NONE {
-                        if state[void] == 1 || self.pin[void] != NONE || self.exits[void].contains(&id) {
+                        if state[void] == 1
+                            || self.pin[void] < WALL
+                            || self.exits[void].contains(&id) {
                             continue;
                         }
                         p += self.price(void, id, false, pressure).unwrap();
@@ -224,6 +228,12 @@ fn main() {
         b.cut.insert((e[0] as usize, e[1] as usize));
         b.cut.insert((e[1] as usize, e[0] as usize));
     }
+    let walls = row()[0] as usize;
+    if walls > 0 {
+        for n in row() {
+            b.pin[n as usize] = WALL;
+        }
+    }
     let count = row()[0] as usize;
     let mut nets: Vec<Net> = vec![];
     for i in 0..count {
@@ -231,7 +241,9 @@ fn main() {
         let pins: Vec<usize> = r[1..].iter().map(|&v| v as usize).collect();
         for &p in &pins {
             b.pin[p] = i;
-            b.exits[exit[p]].push(i);
+            if exit[p] != NONE {
+                b.exits[exit[p]].push(i);
+            }
         }
         nets.push(Net { weight: r[0], hub: pins[0], ends: pins[1..].to_vec(), tree: vec![], voids: vec![] });
     }
