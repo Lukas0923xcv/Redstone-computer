@@ -258,7 +258,8 @@ class Console:
         if press is not None:
             self.tick(KEYS_SEEN)
             self.press(f"KEY{press}")
-            self.waiting.append(press)
+            if not m.keys >> press & 1:   # else it merges with the press that still waits
+                self.waiting.append(press)
 
     def run(self, steps, presses=lambda n, m: None):
         """START, then compare up to `steps` instructions. Returns the number done."""
@@ -269,6 +270,15 @@ class Console:
                 break
             self.step(presses(self.instructions, self.model))
         return self.instructions
+
+    def reset(self, settle=400):
+        """RESET, at any moment. The emulator starts over too."""
+        self.press("RESET")
+        self.tick(settle)
+        if any(seen := self.picture()) or self.sim.get([self.run_lamp])[0]:
+            raise Mismatch(f"after RESET: screen {seen}, RUN lamp {self.sim.get([self.run_lamp])[0]}")
+        self.model = Machine(self.model.rom)
+        self.instructions, self.after_move, self.waiting = 0, False, []
 
     def halt(self):
         for _ in range(300):
