@@ -58,6 +58,8 @@ def test_expected_table_agrees_with_the_instruction_set():
         assert out["LONG"] == (name in isa.PIXEL + ("LD", "ST"))
         assert out["SHORT"] == (name not in isa.FLAGS + ("LD", "ST"))
         assert out["CE"] == (name == "ADD") and list(out) == OUTPUTS
+        assert out["ADD"] == (name in isa.PIXEL + ("ADD",))
+        assert out["SHR"] == (name in ("SHR", "LD", "ST"))     # address = ra >> 1, free of rb
         assert sum(out[n] for n in arch.OPS) == (name in isa.FLAGS + ("LD", "ST"))
 
 

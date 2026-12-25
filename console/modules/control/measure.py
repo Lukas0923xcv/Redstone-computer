@@ -26,7 +26,7 @@ IN, JK, NOP = isa.encode("IN", 0), isa.encode("JK", 0), 0
 WORDS = [op << 12 | low for op in range(16) for low in range(512)]     # all the module can tell apart
 
 ALWAYS = {                                               # controls that are 1, by instruction
-    "LDI": "RWE SHORT", "LD": "ADD MRE RWE LONG", "IN": "RWE SHORT", "ST": "ADD MWE LONG",
+    "LDI": "RWE SHORT", "LD": "SHR MRE RWE LONG", "IN": "RWE SHORT", "ST": "SHR MWE LONG",
     "TEST": "ADD FE RWE PIX LONG", "PLOT": "ADD FE RWE PIX SET LONG",
     "ERASE": "ADD FE RWE PIX CLR LONG", "MOVE": "ADD FE RWE PIX SET CLR LONG",
     "HLT": "SHORT HALT", "ADD": "ADD CE FE RWE",
