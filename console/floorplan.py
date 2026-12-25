@@ -1,16 +1,15 @@
 """Where the modules stand. Run: python -m console.floorplan [seconds] [seeds]
 
-Searches positions, quarter turns and mirror images of the modules by simulated annealing and
-writes the best plan that can be wired to floorplan.json. The cost is the length of the wires,
-weighted by how much their delay costs, plus the floor area. The screen keeps its orientation
-and stands at the south edge, nothing may be in front of it.
+Searches positions, quarter turns and mirror images of the modules by simulated annealing
+(sim/src/bin/place.rs) and writes the best plan that can be wired to floorplan.json. The cost is
+the length of the longest signal paths, which set the clock (see timing.py), the length of all
+wires and the floor area. The screen keeps its orientation and stands at the south edge, nothing
+may be in front of it.
 """
 import importlib
 import json
-import math
-import random
+import subprocess
 import sys
-import time
 from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 from pathlib import Path
@@ -18,6 +17,8 @@ from pathlib import Path
 from rsc.blocks import load
 
 from . import arch, panel
+from .timing import measured
+from .wiring import BINARY as ROUTE
 from .wiring import Router, RoutingError
 
 HERE = Path(__file__).resolve().parent
@@ -27,14 +28,13 @@ FLOOR = 2 * LAYERS            # y of the module floors
 PORT_GAP, SIDE_GAP = 7, 2     # free blocks a module wants in front of a face with ports, without
 VIEW = 10                     # blocks between the screen and the panel
 EDGE = 6                      # room for wires around the modules
-AREA = 0.05                   # price of a square block, in weighted blocks of wire
-NORMAL, SHORT, LONG = 1.0, 1.5, 0.5
+REACH = 12                    # blocks of wire per rt, for the search only
+AREA, LENGTH, OVERLAP = 0.06, 0.25, 25
+PATH = 4                      # price of a block on the longest path of a phase
 WEIGHT = {**{f"PC{i}": 3 for i in range(7)}, **{f"I{i}": 2 for i in range(16)},
-          **{f"{b}{i}": NORMAL for b in "ABD" for i in range(8)},
-          **{f"{b}{i}": LONG for b in "WM" for i in range(8)},
-          **{s: NORMAL for s in arch.OPS}, "HALT": SHORT, "SHORT": SHORT, "LONG": SHORT,
-          "P1": 1, "P2": 1, "P3": 1, "KP": SHORT, "HIT": LONG, "INH": 1, "Z": 0.5, "C": 0.5}
-OTHER = 0.2
+          **{f"{b}{i}": 1 for b in "ABDWM" for i in range(8)},
+          **{s: 1.5 for s in (*arch.OPS, "HALT", "SHORT", "LONG", "HIT", "INH", "P1", "P2", "P3")}}
+OTHER = 0.5                   # both only for the router: 0 = least wire, 1 and more = shortest ways
 
 
 @lru_cache(None)
@@ -64,6 +64,57 @@ def write_ports():
         flip = {"north": "south", "south": "north"}
         ports = {n: (c, flip[d]) for n, (c, d) in ins.items()} | dict(outs)
         (HERE / "modules" / name / "ports.json").write_text(json.dumps(ports, sort_keys=True) + "\n")
+
+
+def paths():
+    """(groups {name: connections}, phases [[(rt, {group: sign})]]): the paths that set the clock,
+    a short form of timing.constraints. P1 or P2 arriving late at the end of a path helps."""
+    b = arch.bus
+    bits = range(8)
+    groups = {"P3": [("clock", "P3", "pc", "P3")],
+              "PC": [("pc", f"PC{i}", "rom", f"A{i}") for i in range(7)],
+              "Ictl": [("rom", i, "control", i) for i in arch.MODULES["control"].ins if i[0] == "I"],
+              "Ipc": [("rom", i, "pc", i) for i in b("I", range(16)) if i in arch.MODULES["pc"].ins],
+              "Ireg": [("rom", f"I{k + i}", "regfile", f"{r}{i}") for r, k in (("RB", 3), ("RA", 6))
+                       for i in range(3)],
+              "AB": [("regfile", f"{x}{i}", "alu", f"{x}{i}") for x in "AB" for i in bits],
+              "Dalu": [("alu", f"D{i}", "regfile", f"D{i}") for i in bits],
+              "Dctl": [("control", f"D{i}", "regfile", f"D{i}") for i in bits],
+              "ops": [("control", o, "alu", o) for o in (*arch.OPS, "CE")],
+              "gate": [("control", s, "clock", s) for s in ("HALT", "SHORT", "LONG")],
+              "pix": [("control", s, "screen", s) for s in ("PIX", "SET", "CLR", "MRE")],
+              "W": [("regfile", f"W{i}", "screen", f"W{i}") for i in bits],
+              "M": [("screen", f"M{i}", "regfile", f"M{i}") for i in bits] + [("screen", "INH", "regfile", "INH")],
+              "HIT": [("screen", "HIT", "alu", "HIT")]}
+    for p in ("P1", "P2"):
+        groups |= {p + m: [("clock", p, m, p)] for m in arch.MODULES if p in arch.MODULES[m].ins}
+    D = measured
+    start = {"P3": 1, "PC": 1}
+    instr = D("pc", "P3", "PC") + D("rom", "A", "I")
+    dec = instr + D("control", "I", "every output"), start | {"Ictl": 1}
+    regs = instr + D("regfile", "RA, RB", "A, B"), start | {"Ireg": 1}
+    d = D("regfile", "D", "W latch")
+    alu, alu_flags = D("alu", "A, B, operation", "D") + d, D("alu", "A, B, operation", "flag capture latch")
+
+    def path(begin, rt, *groups, late=None):
+        return begin[0] + rt, begin[1] | dict.fromkeys(groups, 1) | ({late: -1} if late else {})
+
+    short = [path(dec, D("clock", "HALT, SHORT, LONG", "phase gate"), "gate"),
+             path(dec, d, "Dctl", late="P1regfile"),
+             path(dec, D("alu", "operation", "D off") + d, "ops", "Dalu", late="P1regfile"),
+             path((instr, start), D("pc", "I, Z, C, KP, KI", "next-PC latch"), "Ipc", late="P1pc"),
+             path(dec, D("screen", "controls", "M, HIT, INH off") + D("regfile", "M, MRE, W", "registers") - 16,
+                  "pix", "M", late="P2regfile")]
+    normal = short + [path(regs, alu, "AB", "Dalu", late="P1regfile"),
+                      path(dec, alu, "ops", "Dalu", late="P1regfile"),
+                      path(regs, alu_flags, "AB", late="P1alu")]
+    at_screen = D("regfile", "P1", "W"), {"P1regfile": 1, "W": 1}
+    long = [path(at_screen, D("screen", "W, MRE", "M") + D("regfile", "M, MRE, W", "registers"),
+                 "M", late="P2regfile"),
+            path(at_screen, D("screen", "W, PIX, SET, CLR", "HIT, INH") + D("alu", "HIT, FE", "flag latch"),
+                 "HIT", late="P2alu"),
+            path(at_screen, D("screen", "W, B, MWE", "pixel latches"), late="P2screen")]
+    return groups, [short, normal, long]
 
 
 def odd_offset(ports):
@@ -118,20 +169,52 @@ class Layout:
             out["panel", p] = (cell, None)
         return out
 
-    def cost(self):
-        pins, total = self.all_pins(), 0
-        for net, drivers, sinks in arch.nets():
-            cells = [pins[p][0] for p in drivers + sinks if p in pins]
-            if len(cells) < 2:
-                continue
-            xs, zs = [c[0] for c in cells], [c[2] for c in cells]
-            total += WEIGHT.get(net, OTHER) * (max(xs) - min(xs) + max(zs) - min(zs))
-        front = self.place["screen"][1] + self.size("screen")[2]
-        boxes = [self.box(n) for n in self.place]
-        behind = sum(max(0, self.place[n][1] + self.size(n)[2] - front) for n in self.place)
-        w = max(b[2] for b in boxes) - min(b[0] for b in boxes)
-        d = max(b[3] for b in boxes) - min(b[1] for b in boxes)
-        return total + AREA * w * d + 60 * behind + 25 * self.overlap()
+
+def search(seconds, seed=0, threads=4):
+    """[(cost, overlap, place)], best first."""
+    names = ["screen", *(n for n in arch.MODULES if n != "screen")]
+    order = {n: list(part(n)[1]) for n in names}
+    order["screen"] += list(PANEL := panel.build(0, 0)[1])
+    text = [f"{seconds} {threads} {seed} {AREA} {OVERLAP} {len(names)}"]
+    for n in names:
+        text.append(f"{int(n != 'screen')} {len(order[n])}")
+        for side in range(8):
+            one = Layout({n: snap(n, 0, 0, side % 4, side > 3)})
+            x, z = one.place[n][:2]
+            pins = {p: c for p, (c, _) in one.pins(n).items()}
+            if n == "screen":
+                px, pz = one.panel()
+                pins |= {p: (cx + px, cy, cz + pz) for p, (cx, cy, cz) in PANEL.items()}
+            size, box = one.size(n), one.box(n)
+            text.append(" ".join(map(str, [
+                size[0], size[2], x % 2, z % 2, x - box[0], z - box[1], box[2] - x - size[0], box[3] - z - size[2],
+                *(v for p in order[n] for v in (pins[p][0] - x, pins[p][2] - z))])))
+
+    def pin(module, port):
+        m = "screen" if module == "panel" else module
+        return f"{names.index(m)} {order[m].index(port)}"
+
+    nets = arch.nets()
+    text.append(str(len(nets)))
+    text += [f"{LENGTH} {len(d + s)} " + " ".join(pin(*p) for p in d + s) for _, d, s in nets]
+    groups, phases = paths()
+    text.append(str(len(groups)))
+    text += [f"{len(g)} " + " ".join(f"{pin(a, p)} {pin(b, q)}" for a, p, b, q in g) for g in groups.values()]
+    text.append(str(len(phases)))
+    for phase in phases:
+        text.append(f"{PATH} {len(phase)}")
+        text += [f"{rt * REACH} {len(on)} " + " ".join(f"{f} {list(groups).index(g)}" for g, f in on.items())
+                 for rt, on in phase]
+    out = subprocess.run([str(ROUTE.with_name("place"))], input="\n".join(text), capture_output=True,
+                         text=True, check=True).stdout
+    found = []
+    for line in out.splitlines():
+        cost, overlap, *v = line.split()
+        v = list(map(int, v))
+        dx, dz = min(v[::3]) // 2 * 2, min(v[1::3]) // 2 * 2
+        found.append((float(cost), int(overlap), {
+            n: (v[3 * i] - dx, v[3 * i + 1] - dz, v[3 * i + 2] % 4, v[3 * i + 2] > 3) for i, n in enumerate(names)}))
+    return found
 
 
 def snap(name, x, z, turns, flip):
@@ -139,40 +222,7 @@ def snap(name, x, z, turns, flip):
     return x + (x + px) % 2, z + (z + pz) % 2, turns, flip
 
 
-def anneal(seed, seconds):
-    rnd, end = random.Random(seed), time.time() + seconds
-    names = [n for n in arch.MODULES if (HERE / "modules" / n / "ports.json").exists()]
-    now = Layout({n: snap(n, rnd.randrange(0, 120), rnd.randrange(0, 60), rnd.randrange(4) if n != "screen" else 0,
-                          n != "screen" and rnd.random() < 0.5) for n in names})
-    cost = now.cost()
-    best, best_cost, start = dict(now.place), cost, time.time()
-    while (t := time.time()) < end:
-        heat = 400 * (1 - (t - start) / seconds) ** 3 + 0.5
-        n = rnd.choice(names)
-        old = dict(now.place)
-        x, z, turns, flip = now.place[n]
-        kind = rnd.random()
-        if kind < 0.6:
-            reach = 2 + int(heat / 8)
-            now.place[n] = snap(n, x + rnd.randint(-reach, reach), z + rnd.randint(-reach, reach), turns, flip)
-        elif kind < 0.8 and n != "screen":
-            now.place[n] = snap(n, x, z, rnd.randrange(4), rnd.random() < 0.5)
-        else:
-            m = rnd.choice(names)
-            a, b = now.place[n], now.place[m]
-            now.place[n] = snap(n, b[0], b[1], a[2], a[3])
-            now.place[m] = snap(m, a[0], a[1], b[2], b[3])
-        new = now.cost()
-        if new <= cost or rnd.random() < math.exp((cost - new) / heat):
-            cost = new
-            if cost < best_cost:
-                best, best_cost = dict(now.place), cost
-        else:
-            now.place = old
-    return best_cost, Layout(best).overlap(), best
-
-
-def router(layout, rounds=300):
+def router(layout, rounds=120):
     """The routed wiring of a layout whose pins all exist."""
     pins = layout.all_pins()
     boxes = [layout.box(n) for n in layout.place]
@@ -186,27 +236,42 @@ def router(layout, rounds=300):
              for z in range(front // 2 * 2 + 2, z1 + 1, 2)]
     nets = {n: ([pins[p] for p in d], [pins[p] for p in s]) for n, d, s in arch.nets()
             if all(p in pins for p in d + s)}
-    weight = {n: 0.6 * min(1, WEIGHT.get(n, 0)) for n in nets}
+    weight = {n: 0.6 * min(1, WEIGHT.get(n, OTHER)) for n in nets}
     return Router(nets, (x0, z0, x1, z1), weight, LAYERS, walls).run(rounds)
 
 
+def wired(place):
+    """({phase: rt}, repeaters) of a plan, or the reason why it cannot be wired."""
+    from .timing import Wires, constraints, spacing
+    try:
+        r = router(Layout(place))
+    except RoutingError as e:
+        return str(e)
+    gaps = {k: spacing(v) for k, v in constraints(Wires(r)).items()}
+    return gaps, sum(len(r.repeaters(n)) for n in r.nets)
+
+
 def main():
-    seconds = float(sys.argv[1]) if len(sys.argv) > 1 else 50
-    seeds = int(sys.argv[2]) if len(sys.argv) > 2 else 4
+    from .timing import cycles
+    seconds = float(sys.argv[1]) if len(sys.argv) > 1 else 3
+    seeds = int(sys.argv[2]) if len(sys.argv) > 2 else 8
+    found = {json.dumps(p): c for s in range(seeds) for c, overlap, p in search(seconds, s) if not overlap}
+    places = [json.loads(p) for p in sorted(found, key=found.get)[:4]]
+    best = None
     with ProcessPoolExecutor(4) as pool:
-        found = sorted(pool.map(anneal, range(seeds), [seconds] * seeds), key=lambda f: f[0])
-    for cost, overlap, place in found:
-        print(f"cost {cost:.0f}, overlap {overlap}", place)
-        if overlap:
-            continue
-        try:
-            router(Layout(place))
-        except RoutingError as e:
-            print(e)
-            continue
-        PLAN.write_text(json.dumps(place, indent=1) + "\n")
-        return print("written")
-    sys.exit("no plan could be wired")
+        for place, result in zip(places, pool.map(wired, places)):
+            boxes = [Layout(place).box(n) for n in place]
+            size = [max(b[i + 2] for b in boxes) - min(b[i] for b in boxes) for i in (0, 1)]
+            print(f"cost {found[json.dumps(place)]:.0f}, ground {size}", end=" ", flush=True)
+            if isinstance(result, str):
+                print(result)
+                continue
+            total = cycles(result[0])
+            print(total, result[0], f"{result[1]} repeaters", flush=True)
+            if best is None or sum(total.values()) < best:
+                best = sum(total.values())
+                PLAN.write_text(json.dumps(place, indent=1) + "\n")
+    sys.exit(None if best else "no plan could be wired")
 
 
 if __name__ == "__main__":

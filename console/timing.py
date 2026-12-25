@@ -18,7 +18,7 @@ B8 = range(8)
 # Arcs that arch.py has no budget for, with the value to assume until a module reports its own.
 EXTRA = {("alu", "operation", "D off"): 12, ("control", "P2", "I hold"): 6,
          ("screen", "P2", "HIT, INH hold"): 20, ("screen", "controls", "M, HIT, INH off"): 10,
-         ("rom", "A", "I, earliest"): 9}
+         ("rom", "A", "first change of I"): 9}
 
 
 @lru_cache(None)
@@ -26,8 +26,11 @@ def delays(module):
     path = HERE / "modules" / module / "delays.json"
     if not path.exists():
         return {}
+    found = json.loads(path.read_text())
+    if isinstance(found, dict):   # {"from -> to": rt}
+        return {tuple(k.split(" -> ")): v for k, v in found.items()}
     out = {}
-    for d in json.loads(path.read_text()):
+    for d in found:
         key = d["from"], d["to"]
         out[key] = max(out.get(key, d["measured_rt"]), d["measured_rt"])
     return out
@@ -113,7 +116,7 @@ def constraints(w, D=measured):
 
     # -- P2 to P3: everything is written before the next instruction arrives
     moves = w("clock", "P3", "pc") + FASTEST + w.bus("pc", "rom", [(f"PC{i}", f"A{i}") for i in range(7)], min) \
-        + D("rom", "A", "I, earliest")
+        + D("rom", "A", "first change of I")
     at_ctl = moves + w.bus("rom", "control", ctl_i, min)
     ctl = at_ctl + FASTEST
     regs_closed = pulse + p2["regfile"] + D("regfile", "P2", "registers")

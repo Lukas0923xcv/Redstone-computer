@@ -150,7 +150,7 @@ impl Board {
                             || self.exits[void].contains(&id) {
                             continue;
                         }
-                        p += self.price(void, id, false, pressure).unwrap();
+                        p += self.price(void, id, false, pressure).unwrap_or(0.0); // walls are empty anyway
                     }
                     if cost + p >= best[next] {
                         continue;
