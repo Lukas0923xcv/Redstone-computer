@@ -1,0 +1,65 @@
+{
+ "arcs": [
+  {
+   "from": "RA, RB",
+   "to": "A, B",
+   "rt": 13,
+   "budget": 14
+  },
+  {
+   "from": "P1",
+   "to": "W",
+   "rt": 6,
+   "budget": 6
+  },
+  {
+   "from": "D",
+   "to": "W latch",
+   "rt": 0,
+   "budget": 2
+  },
+  {
+   "from": "P1",
+   "to": "W latch",
+   "rt": 4,
+   "budget": 5
+  },
+  {
+   "from": "M, MRE, W",
+   "to": "registers",
+   "rt": 5,
+   "budget": 8
+  },
+  {
+   "from": "RD, RWE, INH",
+   "to": "registers",
+   "rt": 1,
+   "budget": 8
+  },
+  {
+   "from": "P2",
+   "to": "registers",
+   "rt": 11,
+   "budget": 11
+  },
+  {
+   "from": "P2",
+   "to": "A, B",
+   "rt": 17,
+   "budget": 18
+  },
+  {
+   "from": "RST",
+   "to": "A, B",
+   "rt": 28,
+   "budget": 40
+  }
+ ],
+ "extra": {
+  "last change of the data at the cells after M, MRE or W": 9,
+  "first register open after P2": 5,
+  "shortest setup of RD, RWE, INH before rising P2": 1,
+  "shortest hold of RD, RWE, INH after falling P2": 2,
+  "registers closed before the reset data is released": 5
+ }
+}

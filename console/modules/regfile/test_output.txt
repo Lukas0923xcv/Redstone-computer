@@ -1,0 +1,41 @@
+python -m pytest tests/test_console_regfile.py -n 4 -v   (2026-12-25)
+
+============================= 38 passed in 24.73s ==============================
+PASSED tests/test_console_regfile.py::test_a_missing_part_is_noticed[0] 
+PASSED tests/test_console_regfile.py::test_a_missing_part_is_noticed[1] 
+PASSED tests/test_console_regfile.py::test_a_missing_part_is_noticed[2] 
+PASSED tests/test_console_regfile.py::test_a_missing_part_is_noticed[3] 
+PASSED tests/test_console_regfile.py::test_a_missing_part_is_noticed[4] 
+PASSED tests/test_console_regfile.py::test_a_missing_part_is_noticed[5] 
+PASSED tests/test_console_regfile.py::test_a_missing_part_is_noticed[6] 
+PASSED tests/test_console_regfile.py::test_a_missing_part_is_noticed[7] 
+PASSED tests/test_console_regfile.py::test_all_64_port_pairs 
+PASSED tests/test_console_regfile.py::test_delays_are_on_file_and_within_budget[redpiler] 
+PASSED tests/test_console_regfile.py::test_delays_are_on_file_and_within_budget[reference] 
+PASSED tests/test_console_regfile.py::test_every_register_holds_every_value[0] 
+PASSED tests/test_console_regfile.py::test_every_register_holds_every_value[1] 
+PASSED tests/test_console_regfile.py::test_every_register_holds_every_value[2] 
+PASSED tests/test_console_regfile.py::test_every_register_holds_every_value[3] 
+PASSED tests/test_console_regfile.py::test_every_register_holds_every_value[4] 
+PASSED tests/test_console_regfile.py::test_every_register_holds_every_value[5] 
+PASSED tests/test_console_regfile.py::test_every_register_holds_every_value[6] 
+PASSED tests/test_console_regfile.py::test_every_register_holds_every_value[7] 
+PASSED tests/test_console_regfile.py::test_every_value_from_memory 
+PASSED tests/test_console_regfile.py::test_interface 
+PASSED tests/test_console_regfile.py::test_nothing_drives_a_register_of_zero[0-redpiler] 
+PASSED tests/test_console_regfile.py::test_nothing_drives_a_register_of_zero[0-reference] 
+PASSED tests/test_console_regfile.py::test_nothing_drives_a_register_of_zero[255-redpiler] 
+PASSED tests/test_console_regfile.py::test_nothing_drives_a_register_of_zero[255-reference] 
+PASSED tests/test_console_regfile.py::test_reset_clears_within_budget_even_during_a_write[redpiler] 
+PASSED tests/test_console_regfile.py::test_reset_clears_within_budget_even_during_a_write[reference] 
+PASSED tests/test_console_regfile.py::test_saved_schematic_is_the_settled_circuit 
+PASSED tests/test_console_regfile.py::test_tightest_timing_the_budgets_allow[redpiler] 
+PASSED tests/test_console_regfile.py::test_tightest_timing_the_budgets_allow[reference] 
+PASSED tests/test_console_regfile.py::test_traffic_anywhere_in_any_rotation[0-(8, 8, 8)-redpiler] 
+PASSED tests/test_console_regfile.py::test_traffic_anywhere_in_any_rotation[0-(8, 8, 8)-reference] 
+PASSED tests/test_console_regfile.py::test_traffic_anywhere_in_any_rotation[1-(15, 3, 0)-redpiler] 
+PASSED tests/test_console_regfile.py::test_traffic_anywhere_in_any_rotation[1-(15, 3, 0)-reference] 
+PASSED tests/test_console_regfile.py::test_traffic_anywhere_in_any_rotation[2-(31, 20, 17)-redpiler] 
+PASSED tests/test_console_regfile.py::test_traffic_anywhere_in_any_rotation[2-(31, 20, 17)-reference] 
+PASSED tests/test_console_regfile.py::test_traffic_anywhere_in_any_rotation[3-(100, 9, 45)-redpiler] 
+PASSED tests/test_console_regfile.py::test_traffic_anywhere_in_any_rotation[3-(100, 9, 45)-reference] 
