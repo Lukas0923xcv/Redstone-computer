@@ -5,6 +5,7 @@
 import json
 import random
 import sys
+from functools import partial
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from console import arch
 from .drive import CONTROLS, PULSE, Model, Screen
 from .generate import SIDE, build, pixel_lamps
 
+MISSED = {"HIT, INH": 27}        # measured, 1 rt over the budget (INH only)
 OPS = [op for op in CONTROLS if op != "NOP"]
 
 
@@ -64,7 +66,7 @@ def errors(seed, n=60, **timing):
                 a = w ^ 1 << rng.randrange(8)
             junk = tuple(v ^ 255 if rng.random() < .5 else rng.randrange(256) for v in (w, a, b))
             m.run(op, w, a, b)
-            s.run(op, w, a, b, junk=junk, **timing)
+            s.run(op, w, a, b, junk=junk, keep=False, **timing)
             now = s.picture()
             if now != m.pix:
                 bad += 1
@@ -118,16 +120,31 @@ def reset(seed):
     return max(t)
 
 
-def least(pool, name, values, seeds=4, **timing):
-    """The smallest of the falling values from which on nothing goes wrong."""
-    jobs = {v: [pool.apply_async(errors, (s,), {**timing, name: v}) for s in range(seeds)]
-            for v in values}
-    good = None
-    for v in sorted(values, reverse=True):
-        if any(j.get() for j in jobs[v]):
-            break
-        good = v
-    return good
+def least(pool, name, low, high, seeds=4, **timing):
+    """The smallest value in low..high with no wrong instruction."""
+    while low < high:
+        mid = (low + high) // 2
+        if any(pool.starmap(partial(errors, **{**timing, name: mid}), [(s,) for s in range(seeds)])):
+            low = mid + 1
+        else:
+            high = mid
+    return high
+
+
+def address_alone(seed, n=250):
+    """Slowest HIT, INH after a change of W, with PIX, SET and CLR long at rest."""
+    rng, m, worst = random.Random(seed), Model(), 0
+    with Screen(*build()) as s:
+        fill(s, m, rng)
+        s.controls("MOVE")
+        s.sim.settle()
+        for _ in range(n):
+            w = rng.randrange(256)
+            s.set(W=w)
+            _, t = s.sim.settle(s.cells)
+            assert s.outputs() == m.before("MOVE", w)
+            worst = max(worst, *t)
+    return worst
 
 
 def main():
@@ -135,24 +152,27 @@ def main():
         after = pool.map_async(outputs_after_inputs, range(4))
         p2 = pool.map_async(trace_p2, range(4))
         rst = pool.apply_async(reset, (0,))
+        alone = pool.map_async(address_alone, range(2))
         after = {k: max(a[k] for a in after.get()) for k in ("M", "HIT, INH", "off")}
         p2 = p2.get()
         found = {("W, PIX, SET, CLR", "HIT, INH"): after["HIT, INH"], ("W, MRE", "M"): after["M"],
+                 ("W", "HIT, INH"): max(alone.get()),
                  ("controls", "M, HIT, INH off"): after["off"],
                  ("P2", "HIT, INH hold"): min(h for h, _ in p2),
                  ("P2", "old pixel cleared"): max(c for _, c in p2),
                  ("RST", "screen"): rst.get()}
         print(found, flush=True)
-        found["W, B, MWE", "pixel latches"] = least(pool, "setup", range(16, 32))
-        found["P2", "pixel latches"] = least(pool, "hold", range(6, 18))
-        found["P1", "old position latch"] = least(pool, "release", range(0, 14))
+        found["W, B, MWE", "pixel latches"] = least(pool, "setup", 10, 34)
+        found["P2", "pixel latches"] = least(pool, "hold", 0, 20)
+        found["P1", "old position latch"] = least(pool, "release", 0, 20)
     return found
 
 
 if __name__ == "__main__":
     found = main()
     budgets = {(a, b): t for a, b, t, _ in arch.MODULES["screen"].arcs}
-    budgets |= {("P2", "HIT, INH hold"): 20, ("controls", "M, HIT, INH off"): 10}
+    # Not in arch.py: "W" alone is the case in the computer, where the controls come long before W.
+    budgets |= {("W", "HIT, INH"): 26, ("P2", "HIT, INH hold"): 20, ("controls", "M, HIT, INH off"): 10}
     for key, t in found.items():
         print(f"{key[0]:18} {key[1]:20} {t} rt, budget {budgets[key]}")
     out = [{"from": a, "to": b, "measured_rt": t, "budget_rt": budgets[a, b]}

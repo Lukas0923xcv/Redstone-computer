@@ -169,7 +169,7 @@ bool route(int ni, float pf) {
                         if (cuts) continue;
                         if (a.parent < 0 && kind[b] != 's' && !(friends.count(a.cell) == 0)) continue;
                     }
-                    if (c != goal && touches(c, a.cell)) continue;
+                    if (touches(c, a.cell)) continue;      // at the goal too: a loop with a repeater would hold itself
                     if (c == goal && tree[goal]) continue;
                     float cost = a.cost + 1 + 0.2f * abs(dy) + price(c, false) + extra;
                     nodes.push_back({c, a.level - 1, k, false, d, cost, dy < 0});
@@ -179,7 +179,7 @@ bool route(int ni, float pf) {
                 if (!usable(x, p.y, z, ni) || x2 < 0 || z2 < 0 || x2 >= X || z2 >= Z) continue;
                 int r = id(x, p.y, z), c = id(x2, p.y, z2);
                 if (r == goal || (c != goal && !usable(x2, p.y, z2, ni)) || best[c] >= 16) continue;
-                if (touches(r, a.cell) || (c != goal && touches(c, -1))) continue;
+                if (touches(r, a.cell) || touches(c, -1)) continue;
                 float cost = a.cost + 2 + REP + price(r, true) + price(c, false);
                 nodes.push_back({c, 15, k, true, d, cost, false});
                 heap.push({cost + guess(c), (int)nodes.size() - 1});

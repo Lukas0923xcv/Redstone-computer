@@ -6,6 +6,7 @@ from .generate import SIDE, pixel_lamps
 CONTROLS = {"NOP": (), "ST": ("MWE",), "LD": ("MRE",), "TEST": ("PIX",), "PLOT": ("PIX", "SET"),
             "ERASE": ("PIX", "CLR"), "MOVE": ("PIX", "SET", "CLR")}
 PULSE = 5
+KEEP = 19           # HIT and INH are looked at this long after P2 rises, just before the controls go
 
 
 class Model:
@@ -89,7 +90,8 @@ class Screen:
         flat = [int(s == {True}) for s in each]
         return [flat[i:i + 16] for i in range(0, 256, 16)]
 
-    def run(self, op, w, a=0, b=0, setup=60, hold=20, release=20, gap=70, junk=(0, 0, 0)):
+    def run(self, op, w, a=0, b=0, setup=60, hold=20, release=20, gap=70, junk=(0, 0, 0),
+            keep=True):
         """One instruction as the computer runs it; returns the outputs right before P2.
 
         setup    from W, B and the controls to P2 (only MOVE needs its controls and A earlier, at P1)
@@ -97,6 +99,7 @@ class Screen:
         release  from the end of P1 to the change of A
         gap      from P2 to the end of this call, where the next instruction begins
         junk     (w, a, b) on the buses when they need not hold
+        keep     look whether HIT and INH outlast P2 (not useful with too short a setup)
         """
         early = op == "MOVE"
         if early:
@@ -112,7 +115,9 @@ class Screen:
         self.sim.tick(setup)
         out = self.outputs()
         self.pulse("P2")
-        self.sim.tick(hold)
+        self.sim.tick(min(hold, KEEP - PULSE))
+        assert not keep or hold < KEEP - PULSE or self.outputs() == out, "outputs changed too early after P2"
+        self.sim.tick(max(0, hold - KEEP + PULSE))
         self.controls("NOP")
         self.set(W=junk[0], B=junk[2])
         self.sim.tick(gap - PULSE - hold)

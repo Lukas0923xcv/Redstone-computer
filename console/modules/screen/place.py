@@ -23,7 +23,7 @@ AREA = ((3, 52), (4, 44), (3, control.BACK - 5))      # where the centre of a ga
 WEIGHT = {"SPn": 4, "SBn": 4, "IDLEn": 4, "PIX": 3, "MRE": 3, "MWE": 2, 
           "HITq": 5, "INHq": 5, "STR": 4, "P2": 3, "P2n": 3, "MREn": 3,
           "PIXn": 2, "SOn": 2, "OLD": 2, "P1": 2, "P1n": 2, "CAP": 2, "LOCKA": 2, "WEn": 2,
-          "SETn": 2, "MOVEn": 2, "CLRn": 2, "KILL": 2, "GO": 2, "STR2": 2, "HOLD": 2}
+          "SETn": 2, "MOVEn": 2, "CLRn": 2, "KILL": 2, "GO": 2, "STR2": 2}
 
 
 def weight(net):
@@ -66,7 +66,9 @@ class Placement:
             ok = all(2 <= p[0] <= 53 and 3 <= p[1] <= 45 and 2 <= p[2] <= control.BACK - 4 for p in points)
             box = {(x + dx, y + dy, z + dz) for x, y, z in points for dx in range(-2, 3)
                    for dz in range(-2, 3) for dy in (-1, 0, 1)}
-            ok = ok and not any(p in self.grid.cells for p in box) \
+            # Two below counts too: a block under dust must not stand on a torch.
+            below = {(x, y - 2, z) for x, y, z in points}
+            ok = ok and not any(p in self.grid.cells for p in box | below) \
                 and not any(p in self.clear for p in points)
             ends = [(n, p, 1) for n, p, _ in goals] + [(n, p, 0) for n, (p, _) in starts.items()]
             self.memo[name, at] = (ok, [(x, y, z) for x, y, z in box], ends)
@@ -220,10 +222,10 @@ def main(seeds):
     found = []
     with Pool() as pool:
         for seed, cost, places, wires, log in pool.imap_unordered(attempt, seeds):
-            repeaters = sum(len(w["repeaters"]) for w in wires.values()) if wires else None
-            print("seed", seed, "cost", cost, "repeaters", repeaters, log, flush=True)
+            score = sum(weight(n) * len(w["repeaters"]) for n, w in wires.items()) if wires else None
+            print("seed", seed, "cost", cost, "weighted repeaters", score, log, flush=True)
             if wires:
-                found.append((repeaters, places, wires))
+                found.append((score, places, wires))
     if found:
         _, places, wires = min(found, key=lambda f: f[0])
         control.LAYOUT.write_text(json.dumps({"places": places, "wires": wires}) + "\n")

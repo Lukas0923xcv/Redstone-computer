@@ -49,8 +49,7 @@ GATES = {
     "SBn": ("nor", ["MRE", "MWE"], ["KILL"]),     # 0: address from W as a byte number
     "SOn": ("nor", ["OLD"], []),                  # 0: address from the latched A
     "IDLEn": ("or", [], ["PIX", "MRE", "MWE", "KILL"]),   # 0: no row and no column
-    "KILL": ("or", [], ["OLD", "RST", "RSTd"]),   # write 0, ignore the instruction
-    "RSTd": ("delay", ["RST"], [4, 4, 4]),
+    "KILL": ("or", [], ["OLD", "RST"]),           # write 0, ignore the instruction
     "SETn": ("nor", ["SET"], []),
     "CLRn": ("nor", ["CLR"], []),
     "MOVEn": ("or", [], ["SETn", "CLRn"]),
@@ -65,9 +64,7 @@ GATES = {
     "CAP": ("nor", ["P1n", "MOVEn"], []),
     "LOCKA": ("nor", ["CAP"], []),
     "GO": ("nor", ["P2n", "HITq", "MOVEn"], []),   # a free MOVE commits
-    "INH": ("minus", ["HITq", "MOVEn"], []),
-    "HOLD": ("chain", ["P2"], [4, (0, 3), None]),
-    "OLD": ("chain", ["GO"], [12, (4, 11), 7]),   # second output STR2
+    "OLD": ("chain", ["GO"], [12, (4, 11), 7, 2]),    # second output STR2
     "DATA": ("data", [f"B{k}" for k in range(8)] + ["MWEgn", "SETg"], []),
 }
 
@@ -125,33 +122,15 @@ class Part:
             self.diode(self.extra[3], (2, 0, 0), (0, 0, -1))
         self.starts[self.name] = ((2 * long, 0, 0), 13 if long else 15)
 
-    def make_delay(self):
-        self.put("dust", (0, 0, 0))
-        self.goals.append((self.ins[0], (0, 0, 0), 1))
-        for i, d in enumerate(self.extra):
-            self.put("repeater", (i + 1, 0, 0), "east", d)
-        self.put("dust", (len(self.extra) + 1, 0, 0))
-        self.starts[self.name] = ((len(self.extra) + 1, 0, 0), 15)
-
-    def make_minus(self):
-        """The first input, unless the second is 1."""
-        self.put("dust", (-1, 0, 0))
-        self.goals.append((self.ins[0], (-1, 0, 0), 1))
-        self.put("comparator", (0, 0, 0), "east")
-        self.put("repeater", (0, 0, 1), "north")
-        self.put("dust", (0, 0, 2))
-        self.goals.append((self.ins[1], (0, 0, 2), 1))
-        self.put("dust", (1, 0, 0))
-        self.starts[self.name + "q"] = ((1, 0, 0), 1)
-
     def make_chain(self):
         """A pulse passes along a row of repeaters of 4 rt. Taps first..last join to one long
-        pulse on a second line; one more tap leaves on the other side."""
-        n, (first, last), single = self.extra
+        pulse on a second line; one more tap leaves on the other side. The first repeater has its
+        own delay, to move the whole pulse."""
+        n, (first, last), single, begin = self.extra
         self.put("dust", (0, 0, 0))
         self.goals.append((self.ins[0], (0, 0, 0), 2))
         for i in range(1, n):
-            self.put("repeater", (2 * i - 1, 0, 0), "east", 4)
+            self.put("repeater", (2 * i - 1, 0, 0), "east", 4 if i > 1 else begin)
             self.put("dust", (2 * i, 0, 0))
         for i in range(first, last + 1):
             self.put("repeater", (2 * i, 0, -1), "north")
@@ -331,14 +310,14 @@ def m_gates(g, nets):
 
 
 def hit_riser(g, nets):
-    """HIT: any read line, unless PIX = 0, held while HOLD = 1."""
+    """HIT: any read line, unless PIX = 0. INH: HIT, unless MOVEn = 1. No latch holds them: a
+    written pixel takes more than 20 rt to get back here."""
     z = READ_Z - 2
     for y in range(1, 16):
         g.dust((HIT_X, y, z - 1 + y % 2), "glass")
         if y % 2:
             g.repeater((HIT_X, y, z + 1), "north")
     g.comparator((HIT_X - 1, 15, z), "west")
-    # Two repeaters each for PIXn and HOLD, to leave the output some room.
     for v in (z - 1, z - 2):
         g.repeater((HIT_X - 1, 15, v), "south")
     g.dust((HIT_X - 1, 15, z - 3))
@@ -346,12 +325,15 @@ def hit_riser(g, nets):
     x = HIT_X - 2
     g.dust((x, 15, z))
     g.repeater((x, 15, z - 1), "north")
-    for v in (x - 1, x - 2):
-        g.repeater((v, 15, z - 1), "east")
-    g.dust((x - 3, 15, z - 1))
-    nets.goal("HOLD", (x - 3, 15, z - 1))
     g.dust((x, 15, z - 2))
     nets.start("HITq", (x, 15, z - 2))
+    g.comparator((x, 15, z - 3), "north")
+    for v in (x - 1, x - 2):
+        g.repeater((v, 15, z - 3), "east")
+    g.dust((x - 3, 15, z - 3))
+    nets.goal("MOVEn", (x - 3, 15, z - 3))
+    g.dust((x, 15, z - 4))
+    nets.start("INHq", (x, 15, z - 4))
 
 
 def lay(g, path, level):

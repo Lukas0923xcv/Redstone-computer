@@ -1,0 +1,62 @@
+[
+ {
+  "from": "W, PIX, SET, CLR",
+  "to": "HIT, INH",
+  "measured_rt": 27,
+  "budget_rt": 26
+ },
+ {
+  "from": "W, MRE",
+  "to": "M",
+  "measured_rt": 26,
+  "budget_rt": 26
+ },
+ {
+  "from": "W",
+  "to": "HIT, INH",
+  "measured_rt": 27,
+  "budget_rt": 26
+ },
+ {
+  "from": "controls",
+  "to": "M, HIT, INH off",
+  "measured_rt": 9,
+  "budget_rt": 10
+ },
+ {
+  "from": "P2",
+  "to": "HIT, INH hold",
+  "measured_rt": 25,
+  "budget_rt": 20
+ },
+ {
+  "from": "P2",
+  "to": "old pixel cleared",
+  "measured_rt": 55,
+  "budget_rt": 60
+ },
+ {
+  "from": "RST",
+  "to": "screen",
+  "measured_rt": 32,
+  "budget_rt": 60
+ },
+ {
+  "from": "W, B, MWE",
+  "to": "pixel latches",
+  "measured_rt": 17,
+  "budget_rt": 26
+ },
+ {
+  "from": "P2",
+  "to": "pixel latches",
+  "measured_rt": 5,
+  "budget_rt": 14
+ },
+ {
+  "from": "P1",
+  "to": "old position latch",
+  "measured_rt": 2,
+  "budget_rt": 5
+ }
+]
