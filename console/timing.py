@@ -19,7 +19,9 @@ B8 = range(8)
 EXTRA = {("alu", "operation", "D off"): 12, ("control", "P2", "I hold"): 6,
          ("control", "I", "P2"): 11,
          ("screen", "P2", "HIT, INH hold"): 20, ("screen", "controls", "M, HIT, INH off"): 10,
-         ("rom", "A", "first change of I"): 9}
+         ("rom", "A", "first change of I"): 9,
+         # Measured for the register file: 2 rt after P2 falls. M and W stay for the whole of P2.
+         ("regfile", "P2", "RD, RWE, INH hold"): 2}
 
 
 @lru_cache(None)
@@ -28,12 +30,14 @@ def delays(module):
     if not path.exists():
         return {}
     found = json.loads(path.read_text())
+    if "arcs" in found:
+        found = found["arcs"]
     if isinstance(found, dict):   # {"from -> to": rt}
         return {tuple(k.split(" -> ")): v for k, v in found.items()}
     out = {}
     for d in found:
-        key = d["from"], d["to"]
-        out[key] = max(out.get(key, d["measured_rt"]), d["measured_rt"])
+        key, rt = (d["from"], d["to"]), d.get("measured_rt", d.get("rt"))
+        out[key] = max(out.get(key, rt), rt)
     return out
 
 
@@ -122,14 +126,15 @@ def constraints(w, D=measured):
     ctl = at_ctl + FASTEST
     regs_closed = pulse + p2["regfile"] + D("regfile", "P2", "registers")
     pixels_closed = pulse + p2["screen"] + D("screen", "P2", "pixel latches")
+    controls_free = pulse + p2["regfile"] + D("regfile", "P2", "RD, RWE, INH hold")
     ab = moves + w.bus("rom", "regfile", reg["RA"] + reg["RB"], min) + FASTEST
     p23 = {
-        "registers closed before RD moves": regs_closed - moves - w.bus("rom", "regfile", reg["RD"], min),
-        "registers closed before RWE moves": regs_closed - ctl - w("control", "RWE", "regfile"),
+        "RD held for the registers": controls_free - moves - w.bus("rom", "regfile", reg["RD"], min),
+        "RWE held for the registers": controls_free - ctl - w("control", "RWE", "regfile"),
         "registers closed before M or MRE moves": regs_closed - ctl
             - min(w("control", "MRE", "regfile"),
                   w("control", "MRE", "screen") + FASTEST + w.bus("screen", "regfile", b("M", B8), min)),
-        "registers closed before INH moves": regs_closed - ctl - FASTEST
+        "INH held for the registers": controls_free - ctl - FASTEST
             - w.bus("control", "screen", ["PIX", "SET", "CLR"], min) - w("screen", "INH", "regfile"),
         "flags closed before FE moves":
             pulse + p2["alu"] + D("alu", "P2", "flag latch") - ctl - w("control", "FE", "alu"),
@@ -209,8 +214,8 @@ def holds(w, D=measured):
     """{name: spare rt}: the screen must keep HIT and INH while P2 writes flags and registers."""
     keep = w("clock", "P2", "screen") + D("screen", "P2", "HIT, INH hold")
     return {
-        "INH until the registers are closed": keep + w("screen", "INH", "regfile") - arch.PULSE
-            - w("clock", "P2", "regfile") - D("regfile", "P2", "registers"),
+        "INH for the registers": keep + w("screen", "INH", "regfile") - arch.PULSE
+            - w("clock", "P2", "regfile") - D("regfile", "P2", "RD, RWE, INH hold"),
         "HIT until the flags are closed": keep + w("screen", "HIT", "alu") - arch.PULSE
             - w("clock", "P2", "alu") - D("alu", "P2", "flag latch"),
     }

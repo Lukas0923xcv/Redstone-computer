@@ -6,7 +6,7 @@
 //!          walls W, then one line with W nodes that no wire may use
 //!          nets N, then N lines "weight hub pin pin ..."
 //! stdout:  one line per net, "node parent node parent ..." from the hub outwards,
-//!          or "shared K net net ..." if K nodes are still contested after all rounds.
+//!          or "shared K net net ..." and a line with these K nodes if some are still contested.
 //! A node is layer * (x-nodes * z-nodes) + z * x-nodes + x, layer 0 lowest.
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashSet};
@@ -297,7 +297,7 @@ fn main() {
         }
         since = if clash.len() < least { 0 } else { since + 1 };
         least = least.min(clash.len());
-        if since > 40 {
+        if since > 25 {
             break; // the ports are too close together somewhere
         }
         for &n in &clash {
@@ -310,4 +310,6 @@ fn main() {
     who.dedup();
     let who: Vec<String> = who.iter().map(|v| v.to_string()).collect();
     println!("shared {} {}", clash.len(), who.join(" "));
+    let at: Vec<String> = clash.iter().map(|v| v.to_string()).collect();
+    println!("{}", at.join(" "));
 }

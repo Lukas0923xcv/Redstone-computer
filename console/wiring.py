@@ -22,7 +22,11 @@ STEPS = {"east": (2, 0), "west": (-2, 0), "south": (0, 2), "north": (0, -2)}
 
 
 class RoutingError(ValueError):
-    pass
+    """nodes: the grid nodes several nets want."""
+
+    def __init__(self, text, nodes=()):
+        super().__init__(text)
+        self.nodes = nodes
 
 
 class Router:
@@ -86,7 +90,8 @@ class Router:
                              text=True, check=True).stdout.splitlines()
         if out[0].startswith("shared"):
             _, count, *who = out[0].split()
-            raise RoutingError(f"{count} nodes still shared: {', '.join(names[int(w)] for w in who)}")
+            raise RoutingError(f"{count} nodes still shared: {', '.join(names[int(w)] for w in who)}",
+                               [self.node(int(n)) for n in out[1].split()])
         for n, line in zip(names, out):
             v = list(map(int, line.split()))
             self.trees[n] = {self.node(a): None if b < 0 else self.node(b)

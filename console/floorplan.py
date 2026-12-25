@@ -243,15 +243,45 @@ def router(layout, rounds=120):
     return Router(nets, (x0, z0, x1, z1), weight, LAYERS, walls).run(rounds)
 
 
-def wired(place):
-    """({phase: rt}, repeaters) of a plan, or the reason why it cannot be wired."""
+def widen(place, nodes, by=4):
+    """The plan with more room where the wires were stuck: everything on one side moves away."""
+    middle = [sorted(n[i] for n in nodes)[len(nodes) // 2] for i in (1, 2)]
+    boxes = {n: (*p[:2], p[0] + Layout(place).size(n)[0], p[1] + Layout(place).size(n)[2])
+             for n, p in place.items()}
+    gaps = {}
+    for axis in (0, 1):
+        c, d = middle[axis], middle[1 - axis]
+        faced = [b for b in boxes.values() if b[1 - axis] - 4 <= d <= b[3 - axis] + 4]
+        gaps[axis] = min((b[axis] - c for b in faced if b[axis] >= c - 4), default=99) \
+            + min((c - b[2 + axis] for b in faced if b[2 + axis] <= c + 4), default=99)
+    axis = min(gaps, key=gaps.get)
+    out = dict(place)
+    for n, b in boxes.items():
+        if (b[axis] + b[2 + axis]) / 2 > middle[axis] and b[axis] >= middle[axis] - 4:
+            p = list(place[n])
+            p[axis] += by
+            out[n] = tuple(p)
+    front = out["screen"][1] + Layout(out).size("screen")[2]
+    late = max(p[1] + Layout(out).size(n)[2] for n, p in out.items()) - front
+    if late > 0:
+        x, z, *side = out["screen"]
+        out["screen"] = x, z + late + late % 2, *side
+    return out
+
+
+def wired(place, tries=6):
+    """(plan, {phase: rt}, repeaters), the plan widened where needed, or why it cannot be wired."""
     from .timing import Wires, constraints, spacing
-    try:
-        r = router(Layout(place))
-    except RoutingError as e:
-        return str(e)
-    gaps = {k: spacing(v) for k, v in constraints(Wires(r)).items()}
-    return gaps, sum(len(r.repeaters(n)) for n in r.nets)
+    for left in reversed(range(tries)):
+        try:
+            r = router(Layout(place))
+        except RoutingError as e:
+            if not left or Layout(new := widen(place, e.nodes)).overlap() or new == place:
+                return str(e)
+            place = new
+            continue
+        gaps = {k: spacing(v) for k, v in constraints(Wires(r)).items()}
+        return place, gaps, sum(len(r.repeaters(n)) for n in r.nets)
 
 
 def main():
@@ -263,14 +293,15 @@ def main():
     best = None
     with ProcessPoolExecutor(4) as pool:
         for place, result in zip(places, pool.map(wired, places)):
-            boxes = [Layout(place).box(n) for n in place]
-            size = [max(b[i + 2] for b in boxes) - min(b[i] for b in boxes) for i in (0, 1)]
-            print(f"cost {found[json.dumps(place)]:.0f}, ground {size}", end=" ", flush=True)
+            print(f"cost {found[json.dumps(place)]:.0f}", end=", ", flush=True)
             if isinstance(result, str):
                 print(result)
                 continue
-            total = cycles(result[0])
-            print(total, result[0], f"{result[1]} repeaters", flush=True)
+            place, gaps, repeaters = result
+            boxes = [Layout(place).box(n) for n in place]
+            size = [max(b[i + 2] for b in boxes) - min(b[i] for b in boxes) for i in (0, 1)]
+            total = cycles(gaps)
+            print("ground", size, total, gaps, f"{repeaters} repeaters", flush=True)
             if best is None or sum(total.values()) < best:
                 best = sum(total.values())
                 PLAN.write_text(json.dumps(place, indent=1) + "\n")
