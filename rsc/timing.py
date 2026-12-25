@@ -8,6 +8,7 @@ from pathlib import Path
 
 from . import arch
 from .interconnect import build_with_port_repeaters, plan
+from .measured import delay
 from .sim import Bench
 
 RESULT = Path(__file__).resolve().parent.parent / "reports" / "wire_delays.json"
@@ -27,8 +28,11 @@ def measure(**kw):
     return out
 
 
-def phases(wires):
-    """Smallest legal spacing between the phases, with the constraint that sets each one."""
+def phases(wires, B=arch.budget):
+    """Smallest legal spacing between the phases, with the constraint that sets each one.
+
+    B(module, from, to) gives module delays: the budgets, or rsc.measured.delay.
+    """
     def w(src, dst):
         return wires[src][dst]
 
@@ -38,7 +42,9 @@ def phases(wires):
     def least(src, dst, bits):
         return min(w(f"{src}{i}", f"{dst}{j}") for i, j in bits)
 
-    B, same = arch.budget, lambda n: [(i, i) for i in range(n)]
+    def same(n):
+        return [(i, i) for i in range(n)]
+
     W = arch.PULSE
     dec_bits = [(i, i) for i in [*range(8), *range(12, 16)]]
 
@@ -125,10 +131,12 @@ if __name__ == "__main__":
     wires = measure()
     RESULT.parent.mkdir(exist_ok=True)
     RESULT.write_text(json.dumps(wires, indent=1, sort_keys=True) + "\n")
-    result = phases(wires)
-    for k, (gap, name, constraints) in result.items():
-        print(f"{k}: {gap} rt, set by: {name}")
-        for n, v in sorted(constraints.items(), key=lambda t: -t[1]):
-            print(f"    {v:4}  {n}")
-    total = sum(v[0] for v in result.values())
-    print(f"cycle {total} rt = {total / 10:.1f} s per instruction at 20 TPS")
+    for title, source in (("budgets", arch.budget), ("measured delays", delay)):
+        result = phases(wires, source)
+        print(f"-- with {title}")
+        for k, (gap, name, constraints) in result.items():
+            print(f"{k}: {gap} rt, set by: {name}")
+            for n, v in sorted(constraints.items(), key=lambda t: -t[1]):
+                print(f"    {v:4}  {n}")
+        total = sum(v[0] for v in result.values())
+        print(f"cycle {total} rt = {total / 10:.1f} s per instruction at 20 TPS")

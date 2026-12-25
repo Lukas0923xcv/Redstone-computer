@@ -55,15 +55,15 @@ The clock sends one pulse through three phases, and combinational logic settles 
 
 Storage is a repeater locked from the side, which is transparent while unlocked. Each loop (register to ALU to register, PC to PC + 1, flags to branch) therefore passes two latches that are never open together. P2 and P3 are separate because the write enables come from the instruction, and P3 changes the instruction.
 
-P1, P2 and P3 are each 8 rt wide. The table gives the smallest spacing between their rising edges if every module uses its whole delay budget. `python -m rsc.timing` prints every constraint. Phase 3 recalculates this with the measured module delays, which can only make the clock faster.
+P1, P2 and P3 are each 8 rt wide. The table gives the smallest spacing between their rising edges, once with every module using its whole delay budget and once with the delays measured on the finished modules (`rsc/measured.py`), both including 2 rt of slack. The clock uses the third column. `python -m rsc.timing` prints every constraint.
 
 <!-- generated:clocking -->
-| Spacing | rt | Set by |
-|---|---|---|
-| P3-P1 | 135 | ALU result into the write-back latch |
-| P1-P2 | 16 | write-back latch closed before registers open |
-| P2-P3 | 27 | RAM closed before MWE or the address moves |
-| Full cycle | 178 | 17.8 s per instruction at 20 TPS |
+| Spacing | Full budgets, rt | Measured delays, rt | Used, rt | Limit set by |
+|---|---|---|---|---|
+| P3-P1 | 135 | 97 | 106 | ALU result into the write-back latch |
+| P1-P2 | 16 | 16 | 20 | write-back latch closed before registers open |
+| P2-P3 | 27 | 18 | 24 | registers closed before RD moves |
+| Full cycle | 178 | 131 | 150 | 15.0 s per instruction at 20 TPS |
 <!-- end -->
 
 ## Interface rules

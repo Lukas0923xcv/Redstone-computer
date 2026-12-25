@@ -22,7 +22,7 @@ WATCH = {**{n: CELL[n] for n in ("P1", "P2", "P3", "RST")}, "run": RUN_LAMP, "st
 CYCLE = sum(SPACING.values())
 RST_LEN = CYCLE + RST_EXTRA
 FIRST_P1 = 19    # START to P1
-RESET_LAG = 72   # RESET to RST
+RESET_LAG = 29 + SPACING["P1-P2"] + SPACING["P2-P3"]   # RESET to RST, waits for a running P3
 ALL_DONE = RESET_LAG + RST_LEN + 60
 
 
@@ -195,7 +195,8 @@ def start_around_halt(r, d):
 
 def start_after_halt_glitch(r, d):
     """HALT going up and down between two instructions must not end RUN."""
-    seen = r.play(700 + ALL_DONE, (0, START), (80 + d, HALT), (90 + d, HALT), (110 + d, START), (700, RESET))
+    stop = FIRST_P1 + 4 * CYCLE - 31   # after the fourth pulse, before the fifth is due
+    seen = r.play(stop + ALL_DONE, (0, START), (80 + d, HALT), (90 + d, HALT), (110 + d, START), (stop, RESET))
     assert [a for a, _ in check(seen)] == [FIRST_P1 + CYCLE * k for k in range(4)] and r.is_idle()
 
 
@@ -212,7 +213,7 @@ SWEEPS = {
     reset_twice: range(1, ALL_DONE + 90),
     start_while_running: range(11, CYCLE + 30),
     start_around_halt: range(0, 120),
-    start_after_halt_glitch: range(0, 100),
+    start_after_halt_glitch: range(0, FIRST_P1 + CYCLE - BUDGET - 90 + 1),  # HALT has to be down by then
 }
 
 
@@ -262,7 +263,7 @@ def test_every_rotation_and_position(redpiler, turns, origin):
 
 @pytest.mark.parametrize("spacing", [(16, 27, 135), (16, 27, 90), (12, 20, 60), (24, 40, 200)], ids=str)
 def test_other_spacings(spacing):
-    """Phase 3 recalculates the spacing from measured delays, so the generator must follow."""
+    """The generator must follow any spacing the timing calculation asks for."""
     s = dict(zip(SPACING, spacing))
     with Rig(grid(tuple(s.items()))) as r:
         seen = r.play(4 * sum(spacing), (0, START))

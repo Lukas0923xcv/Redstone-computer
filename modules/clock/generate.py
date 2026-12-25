@@ -25,7 +25,8 @@ from rsc.sim import Sim
 from .router import Board, snake
 
 W = arch.PULSE
-SPACING = {"P1-P2": 16, "P2-P3": 27, "P3-P1": 135}  # ARCHITECTURE.md, full budgets
+# From the measured delays (python -m rsc.timing: 16, 18, 97) plus 4 to 9 rt of reserve.
+SPACING = {"P1-P2": 20, "P2-P3": 24, "P3-P1": 106}
 RST_EXTRA = 48   # RST lasts one cycle plus this
 SETTLE = 8       # from the last falling P3 to RST
 STOP_TAIL = 16   # STOP outlasts RST, so a START held at the end of RST is ignored

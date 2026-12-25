@@ -2,21 +2,28 @@
 
     python -m rsc.computer programs/fibonacci.asm            compare after every instruction
     python -m rsc.computer programs/fibonacci.asm -o x.schem write the whole computer
+    python -m rsc.computer prog.asm --rom y.schem            write only a ROM with that program
+
+Both files have the same paste position, so the ROM file replaces the program of a computer that
+is already in the world.
 """
 import argparse
 import importlib
+import json
 from functools import lru_cache
 from pathlib import Path
 
 from . import arch, isa
-from .assembler import assemble
+from .assembler import AsmError, assemble
 from .blocks import Grid, load
 from .emulator import Machine
 from .interconnect import build as build_wiring
 from .interconnect import plan
 from .sim import Sim
+from .timing import RESULT as WIRE_DELAYS
 
 ROOT = Path(__file__).resolve().parent.parent
+D_NETS = {f"D{i}" for i in range(8)}
 FIRST_P1 = 19   # rt from pressing START to P1 at the clock's port, measured by the clock's tests
 ORDER = ["clock", "pc", "rom", "decoder", "regfile", "ram", "display", "alu"]
 
@@ -54,6 +61,16 @@ def build(words, modules=ORDER, spacing=None):
         else:
             for port in m.ports:
                 g.repeater(*p.port_cell((name, port.name)))
+    return g
+
+
+def rom_only(words):
+    """The ROM module at rest, at its place in the computer."""
+    from modules.rom.generate import build as rom
+    with Sim(rom(words)[0]) as sim:
+        part = sim.settled_grid()
+    g = Grid()
+    g.paste(part, plan().origin["rom"])
     return g
 
 
@@ -104,17 +121,19 @@ class Mismatch(AssertionError):
 class Computer:
     """A build in the simulator next to the emulator running the same ROM."""
 
-    def __init__(self, words, modules=ORDER, spacing=None, **kw):
+    def __init__(self, words, modules=ORDER, spacing=None, grid=None, **kw):
         from modules.clock.generate import RESET, SPACING, START
         self.modules, self.model = modules, Machine(words)
         self.cycle = sum({**SPACING, **(spacing or {})}.values())
-        self.grid = build(words, modules, spacing)
+        self.grid = grid or build(words, modules, spacing)
         self.sim = Sim(self.grid, **{"redpiler": True, **kw})
         self.buttons = {"START": at("clock", START), "RESET": at("clock", RESET)}
         p = plan()
         # A net shows its value at any receiving port, after its whole wire.
         self.net_cells = {n: [p.port_cell(s)[0] for s in sinks] for n, (_, sinks) in p.nets.items()}
         self.instructions = 0
+        # D is due when P1 reaches the write-back latch, later than P1 leaves the clock.
+        self.d_due = json.loads(WIRE_DELAYS.read_text())["clock.P1"]["regfile.P1"]
 
     def __enter__(self):
         return self
@@ -128,14 +147,23 @@ class Computer:
     def byte(self, cells, invert=False):
         return sum((lv > 0) != invert and 1 << i for i, lv in enumerate(self.sim.get(cells)))
 
+    def wrong_nets(self, names):
+        want = expected_nets(self.model)
+        cells = [(n, c) for n in names for c in self.net_cells[n]]
+        return [f"net {n} at {c} is {int(level > 0)}, expected {want[n]}"
+                for (n, c), level in zip(cells, self.sim.get([c for _, c in cells]))
+                if (level > 0) != bool(want[n])]
+
+    def report(self, bad):
+        if bad:
+            m = self.model
+            raise Mismatch(f"before instruction {self.instructions + 1} "
+                           f"({isa.disassemble(m.rom[m.pc])} at {m.pc}):\n  " + "\n  ".join(bad[:12]))
+
     def check(self):
-        """Compare everything that exists in this build with the emulator."""
-        m, bad = self.model, []
-        want = expected_nets(m)
-        cells = [(n, c) for n, cs in self.net_cells.items() for c in cs]
-        for (n, c), level in zip(cells, self.sim.get([c for _, c in cells])):
-            if (level > 0) != bool(want[n]):
-                bad.append(f"net {n} at {c} is {int(level > 0)}, expected {want[n]}")
+        """1 rt before P1: compare every net but D, and everything stored, with the emulator."""
+        m = self.model
+        bad = self.wrong_nets(sorted(self.net_cells.keys() - D_NETS))
         if "regfile" in self.modules:
             for copy, regs in zip("AB", register_cells()):
                 levels = self.sim.get([c for r in regs for c in r])
@@ -151,9 +179,7 @@ class Computer:
                     bad.append(f"RAM[{i}] is {got}, expected {m.ram[i]}")
         if "display" in self.modules and self.shown() != m.display:
             bad.append(f"display shows {self.shown()}, expected {m.display}")
-        if bad:
-            raise Mismatch(f"before instruction {self.instructions + 1} "
-                           f"({isa.disassemble(m.rom[m.pc])} at {m.pc}):\n  " + "\n  ".join(bad[:12]))
+        self.report(bad)
 
     def shown(self):
         """The number on the lamps, or a description of a picture that is not a number."""
@@ -177,9 +203,18 @@ class Computer:
 
     def step(self):
         """Let one instruction finish; stop again 1 rt before the next P1 is due."""
-        self.sim.tick(self.cycle)
+        self.sim.tick(self.d_due)
+        self.report(self.wrong_nets(sorted(D_NETS)))
+        self.sim.tick(self.cycle - self.d_due)
         self.model.step()
         self.instructions += 1
+
+    def reset(self, wait):
+        """Press RESET, wait, and compare with a reset emulator. RAM keeps its contents."""
+        self.press("RESET")
+        self.sim.tick(wait)
+        self.model.reset()
+        self.instructions = 0
 
     def run(self, limit=2000):
         """From reset to HLT, comparing before every instruction. Returns the instruction count."""
@@ -201,13 +236,21 @@ def main():
     ap = argparse.ArgumentParser(description="Build the computer with a program in its ROM.")
     ap.add_argument("source")
     ap.add_argument("-o", "--output", help="write a .schem instead of running")
+    ap.add_argument("--rom", metavar="FILE", help="write a .schem with only the ROM")
     a = ap.parse_args()
-    words = assemble(Path(a.source).read_text())
+    try:
+        words = assemble(Path(a.source).read_text())
+    except (AsmError, OSError) as e:
+        ap.exit(1, f"{e}\n")
+    if a.rom:
+        rom_only(words).save(a.rom)
+        print(a.rom, f"{len(words)} of {isa.ROM_WORDS} words")
     if a.output:
         with Sim(build(words)) as sim:
             grid = sim.settled_grid()
         grid.save(a.output)
         print(a.output, "bounds", *grid.bounds(), "blocks", len(grid.cells))
+    if a.rom or a.output:
         return
     with Computer(words) as c:
         n = c.run()

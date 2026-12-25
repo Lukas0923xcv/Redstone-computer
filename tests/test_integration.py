@@ -11,7 +11,6 @@ from rsc.computer import ORDER, Computer, Mismatch
 from rsc.emulator import Machine
 
 PROGRAMS = Path(__file__).parent.parent / "programs"
-HERE = [m for m in ORDER if (PROGRAMS.parent / "modules" / m / "generate.py").exists()]
 CONTROL = ["NOP", "JMP", "BZ", "BC"]
 # The instructions each stage can execute like the emulator, everything else is still missing.
 STAGES = {
@@ -20,7 +19,7 @@ STAGES = {
     "ram": (["clock", "pc", "rom", "decoder", "regfile", "ram"], CONTROL + ["LDI", "LD", "ST"]),
     "display": (["clock", "pc", "rom", "decoder", "regfile", "ram", "display"],
                 CONTROL + ["LDI", "LD", "ST", "OUT"]),
-    "alu": (["clock", "pc", "rom", "decoder", "regfile", "ram", "display", "alu"],
+    "alu": (ORDER,
             [n for n in isa.OPS if n != "HLT"]),
 }
 
@@ -42,8 +41,6 @@ def random_program(ops, seed):
 @pytest.mark.parametrize("stage", STAGES)
 def test_stage(stage, seed):
     modules, ops = STAGES[stage]
-    if not set(modules) <= set(HERE):
-        pytest.skip("module not merged yet")
     words = random_program(ops, f"{stage}{seed}")
     with Computer(words, modules) as c:
         assert c.run() == Machine(words).run()

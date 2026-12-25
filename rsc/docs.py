@@ -3,8 +3,11 @@ import json
 import re
 from pathlib import Path
 
+from modules.clock.generate import SPACING
+
 from . import arch, isa, timing
 from .interconnect import plan
+from .measured import delay
 
 PATH = Path(__file__).resolve().parent.parent / "ARCHITECTURE.md"
 
@@ -79,11 +82,12 @@ def ports():
 
 def clocking():
     wires = json.loads(timing.RESULT.read_text())
-    result = timing.phases(wires)
-    total = sum(v[0] for v in result.values())
-    rows = [(k, gap, name) for k, (gap, name, _) in result.items()]
-    rows.append(("Full cycle", total, f"{total / 10:.1f} s per instruction at 20 TPS"))
-    return table(["Spacing", "rt", "Set by"], rows)
+    planned, needed = timing.phases(wires), timing.phases(wires, delay)
+    rows = [(k, gap, needed[k][0], SPACING[k], needed[k][1]) for k, (gap, _, _) in planned.items()]
+    sums = [sum(r[i] for r in rows) for i in (1, 2, 3)]
+    rows.append(("Full cycle", *sums, f"{sums[2] / 10:.1f} s per instruction at 20 TPS"))
+    return table(["Spacing", "Full budgets, rt", "Measured delays, rt", "Used, rt",
+                  "Limit set by"], rows)
 
 
 def wire_delays():
