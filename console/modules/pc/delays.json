@@ -1,0 +1,38 @@
+[
+ {
+  "from": "P3",
+  "to": "PC",
+  "measured_rt": 6,
+  "budget_rt": 6
+ },
+ {
+  "from": "I, Z, C, KP, KI",
+  "to": "next-PC latch",
+  "measured_rt": 7,
+  "budget_rt": 14
+ },
+ {
+  "from": "PC",
+  "to": "next-PC latch",
+  "measured_rt": 0,
+  "budget_rt": 24
+ },
+ {
+  "from": "P1",
+  "to": "next-PC latch",
+  "measured_rt": 1,
+  "budget_rt": 5
+ },
+ {
+  "from": "RST",
+  "to": "PC",
+  "measured_rt": 15,
+  "budget_rt": 24
+ },
+ {
+  "from": "P1",
+  "to": "PC latch",
+  "measured_rt": 4,
+  "budget_rt": null
+ }
+]

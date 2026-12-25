@@ -56,7 +56,7 @@ Expected spacing, to be set from measured delays: P1-P2 13 rt (long: 45), P2-P3 
 `console/arch.py` lists ports, box limits and delay budgets. Folder: `console/modules/<name>/` with `generate.py`, `<name>.schem`, `delays.json` (measured, same keys as the arcs), `test_output.txt` and a short `README.md`; tests in `tests/test_console_<name>.py`.
 
 - `build()` returns (grid, inputs, outputs), ports as {name: (cell, travel direction)}, like the first computer's generators.
-- **You choose where each port sits**: north face or south face of your box, y = 1, even x, 2 apart or more, one repeater with delay 1, pointing in or out. Order and face are free, so take what makes the module small. The wiring generator reads the positions.
+- **You choose where each port sits**: any of the four faces of your box, y = 1, even x (even z on the east and west face), 2 apart or more, one repeater with delay 1, pointing in or out. Order and face are free, so take what makes the module small. The wiring generator reads the positions.
 - Outer rows (first and last x and z) hold only ports and inert blocks. Floor y = 0. Nothing below, nothing in front of the ports.
 - Active high. An output repeater gives 15 in front of it. An input gets at least level 1 in front of its repeater.
 - D is a shared bus: every driver gives 0 when not selected.
@@ -93,7 +93,7 @@ ADD for LD and ST passes the address through the ALU; the assembler leaves rb = 
 
 **alu**: as in the first computer, plus: C = carry of ADD only if CE, FE opens the flag latch at P2, and C is also set if HIT = 1 at P2. HIT is 0 for all but pixel instructions, and changes between P1 and P2.
 
-**screen**: 16 rows of 16 lamps on the south face, all ports on the north face (east and west stay free). The top row is y = 0 of the picture and pixel x = 0 is on the left for a player who stands south of it and looks north (x grows to the east). Lit and dark pixels must be easy to tell apart; one pixel may be several lamps, and pixels must not light their neighbours. Suggested pitch: 3 wide, 2 or 3 high.
+**screen**: 16 rows of 16 lamps on the south face, ports on the other three faces. The top row is y = 0 of the picture and pixel x = 0 is on the left for a player who stands south of it and looks north (x grows to the east). Lit and dark pixels must be easy to tell apart; one pixel may be several lamps, and pixels must not light their neighbours. Suggested pitch: 3 wide, 2 or 3 high.
 
 - Address from W. ST and LD: row = W4..1, W0 = 1 for the right half. Pixel instructions: row = W7..4, column = W3..0. Bit k of a byte is the k-th pixel from the left.
 - At P1, if PIX and CLR and SET: capture A as the old position.
