@@ -14,7 +14,7 @@ from console import arch
 from .drive import CONTROLS, PULSE, Model, Screen
 from .generate import SIDE, build, pixel_lamps
 
-MISSED = {"HIT, INH": 27}        # measured, 1 rt over the budget (INH only)
+MISSED = {"HIT, INH": 27}        # measured, 1 rt over the budget
 OPS = [op for op in CONTROLS if op != "NOP"]
 
 
