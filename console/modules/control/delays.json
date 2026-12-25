@@ -1,0 +1,38 @@
+[
+ {
+  "from": "I",
+  "to": "every output",
+  "measured_rt": 9,
+  "budget_rt": 9
+ },
+ {
+  "from": "P2",
+  "to": "KP, KI, D",
+  "measured_rt": 15,
+  "budget_rt": 16
+ },
+ {
+  "from": "RST",
+  "to": "KP",
+  "measured_rt": 21,
+  "budget_rt": 24
+ },
+ {
+  "from": "P2",
+  "to": "I hold",
+  "measured_rt": 0,
+  "budget_rt": null
+ },
+ {
+  "from": "I",
+  "to": "P2",
+  "measured_rt": 11,
+  "budget_rt": null
+ },
+ {
+  "from": "KEY",
+  "to": "P2",
+  "measured_rt": 0,
+  "budget_rt": null
+ }
+]
