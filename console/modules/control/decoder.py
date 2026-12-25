@@ -7,8 +7,8 @@ An AND plane of three wire layers, fed from its middle:
            the line is off only while all its literals are 1
     y = 1  output wires. A torch below the product line switches them on while it is off
 
-FE, RWE, ADD and LONG are 1 for several products, so they are collected in two rows at y = 1.
-SHORT is NOR of FE and ADD. LDI has its own gate right behind the opcode ports, because the
+FE, RWE, ADD, LONG and SHR are 1 for several products, so they are collected in rows at y = 1.
+SHORT is NOR of FE and LONG. LDI has its own gate right behind the opcode ports, because the
 immediate then passes two more gates (north edge, 4 columns per bit).
 """
 from rsc.blocks import run_wire
@@ -41,7 +41,7 @@ PRODUCTS = {
 }
 COLUMN = {name: x for x, (name, _) in PRODUCTS.items()}
 DIRECT = ("SET", "CLR", "HALT", "SHR", "XOR", "OR", "AND", "SUB", "CE", "PIX", "MWE", "MRE")
-FE_ROW, ADD_ROW = 15, 10
+FE_ROW, LONG_ROW, ADD_ROW, SHR_ROW = 15, 10, 12, 17
 LITERAL, PRODUCT, OUTPUT, IMM = ("light_blue_concrete", "yellow_concrete", "lime_concrete",
                                  "orange_concrete")
 
@@ -157,8 +157,9 @@ def outputs(g):
         x = COLUMN[name]
         z = last_tap(x) + 1
         g.wall_torch((x, 2, z), "south")
-        for k in range(z, SOUTH):
-            g.dust((x, 1, k), OUTPUT)
+        if name != "SHR":                        # which other products join further north
+            for k in range(z, SOUTH):
+                g.dust((x, 1, k), OUTPUT)
 
     def wire(cells, travel=None, level=None, **kw):
         if travel:
@@ -185,22 +186,30 @@ def outputs(g):
              keep_dust=[(x, 1, 6)])
     wire([(k, 1, 6) for k in range(x + 1, 49)])
     wire([(48, 1, k) for k in range(1, 6)])
-    # ADD <- LONG
-    z = ADD_ROW
+    # LONG
+    z = LONG_ROW
     long = [tap(n, -1, z) for n in ("PIX", "MWE", "MRE")]
-    add = tap("CE", -1, z)
     wire([(k, 1, z) for k in range(min(long), max(long) + 2)])
-    g.repeater((min(long) - 1, 1, z), "west", block=OUTPUT)
-    wire([(add, 1, k) for k in range(z, 7, -1)])
-    wire([(k, 1, 8) for k in range(add + 1, 53)])
-    run_wire(g, [(52, 1, k) for k in range(7, 0, -1)], "north", 7, block=OUTPUT,
-             keep_dust=[(52, 1, 2), (52, 1, 1)])
     wire([(54, 1, k) for k in range(1, z)])
-    # SHORT = NOT (FE or ADD)
+    # ADD, around the end of LONG
+    add = tap("CE", -1, ADD_ROW)
+    wire([(k, 1, ADD_ROW) for k in range(add, tap("PIX", -1, ADD_ROW) + 1)])
+    wire([(add, 1, k) for k in range(ADD_ROW - 1, 7, -1)])
+    wire([(k, 1, 8) for k in range(add + 1, 53)])
+    run_wire(g, [(52, 1, k) for k in range(7, 0, -1)], "north", 3, block=OUTPUT,
+             keep_dust=[(52, 1, 1)])
+    # SHORT = NOT (FE or LONG); LONG comes over the line of ADD
     g.dust((49, 1, 2), OUTPUT)
-    g.dust((51, 1, 2), OUTPUT)
+    wire([(53, 2, 4), (52, 3, 4), (51, 2, 4), (50, 1, 4), (50, 1, 3)])
     g.solid((50, 1, 2), OUTPUT)
     g.wall_torch((50, 1, 1), "north")
+    # SHR for LD and ST, whose address goes through the ALU
+    x, z = COLUMN["SHR"], SHR_ROW
+    far = [tap(n, -1, z) for n in ("MWE", "MRE")]
+    level, _ = run_wire(g, [(k, 1, z) for k in range(max(far), x - 1, -1)], "west", block=OUTPUT,
+                        keep_dust=[(k, 1, z) for k in (*far, x)])
+    run_wire(g, [(x, 1, k) for k in range(z + 1, SOUTH)], "south", level - 1, block=OUTPUT,
+             keep_dust=[(x, 1, last_tap(x) + 1)])
 
 
 def immediate(g):
