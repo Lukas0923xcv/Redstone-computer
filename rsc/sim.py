@@ -91,6 +91,14 @@ class Sim:
         """Most switch-offs of one torch within 30 redstone ticks. Vanilla burns out at 8."""
         return int(self.ask("burnout").split()[0])
 
+    def activity(self):
+        """{cell: block state changes} since the last call, reference engine and turns=0 only.
+        The sum is a measure of the work a circuit makes for a Minecraft server."""
+        assert self.turns == 0
+        v = [int(t) for t in self.ask("activity").split()[1:]]
+        return {tuple(a - s for a, s in zip(v[i:i + 3], self.shift)): v[i + 3]
+                for i in range(0, len(v), 4)}
+
     def settled_grid(self):
         """Current world as a Grid, so a schematic can be exported at rest (turns=0 only)."""
         assert self.turns == 0

@@ -11,6 +11,8 @@
 //!   trace N X Y Z ...    N ticks; one hex string of N+1 levels per position
 //!   burnout              highest number of times one torch switched off within 30 redstone
 //!                        ticks since load, and where (reference engine only)
+//!   activity             cell count, then "x y z changes ..." of block state changes since load or the last
+//!                        `activity` (reference engine only)
 //!   dump                 "count", then one line "x y z state [output]" per non-air block
 use mchprs_blocks::BlockPos;
 use mchprs_blocks::block_entities::BlockEntity;
@@ -35,6 +37,8 @@ struct SimWorld {
     seq: u64,
     torch_off: HashMap<BlockPos, VecDeque<u64>>,
     worst: (usize, BlockPos),
+    /// Block state changes since the last `activity`, the work a real server would have.
+    changes: HashMap<BlockPos, u64>,
 }
 
 impl World for SimWorld {
@@ -58,6 +62,7 @@ impl World for SimWorld {
                 self.worst = (log.len(), pos);
             }
         }
+        *self.changes.entry(pos).or_default() += 1;
         self.inner.set_block_raw(pos, block)
     }
     fn delete_block_entity(&mut self, pos: BlockPos) {
@@ -107,6 +112,7 @@ impl Sim {
             seq: 0,
             torch_off: Default::default(),
             worst: (0, o),
+            changes: Default::default(),
         };
         paste_clipboard(&mut world, &cb, o, true);
         world.torch_off.clear();
@@ -296,6 +302,11 @@ fn run(sim: &mut Option<Sim>, line: &str) -> Result<String, String> {
                 }
             }
             out.join(" ")
+        }
+        "activity" => {
+            let v: Vec<String> =
+                s.world.changes.drain().map(|(p, n)| format!("{} {} {} {n}", p.x, p.y, p.z)).collect();
+            format!("{} {}", v.len(), v.join(" "))
         }
         "burnout" => format!("{} {} {} {}", s.world.worst.0, s.world.worst.1.x, s.world.worst.1.y, s.world.worst.1.z),
         "dump" => {

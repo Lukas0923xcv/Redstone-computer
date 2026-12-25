@@ -3,7 +3,8 @@
     python -m rsc.assembler programs/fibonacci.asm            listing
     python -m rsc.assembler programs/fibonacci.asm -o x.hex   one 4-digit hex word per line
 
-Syntax: `label:`, `; comment`, `.equ NAME value`, `.word value`, numbers in decimal, 0x or 0b,
+Syntax: `label:`, `; comment`, `.equ NAME value`, `.word value`,
+`.org address` (fills with NOP), numbers in decimal, 0x or 0b,
 negative immediates as two's complement. LD rd, [ra] and ST [ra], rb use brackets.
 Pseudo-instructions: MOV rd, ra = OR rd, ra, r0; CMP ra, rb = SUB r0, ra, rb;
 TST ra = OR r0, ra, r0. All three set the flags.
@@ -25,8 +26,8 @@ class AsmError(ValueError):
     pass
 
 
-def assemble(source):
-    """Source text to a list of 16-bit words."""
+def assemble(source, isa=isa):
+    """Source text to a list of 16-bit words. gc passes its own instruction set."""
     symbols, lines, address = {}, [], 0
 
     def define(name, value, where):
@@ -57,6 +58,13 @@ def assemble(source):
             if len(parts) != 2:
                 raise AsmError(f"line {where}: .equ takes a name and a value")
             define(parts[0], number(parts[1], where), where)
+            continue
+        if op.lower() == ".org":
+            gap = number(rest.strip(), where) - address
+            if gap < 0:
+                raise AsmError(f"line {where}: .org {rest.strip()} is behind address {address}")
+            lines += [(where, "NOP", [])] * gap
+            address += gap
             continue
         args = [a.strip() for a in rest.split(",")] if rest.strip() else []
         lines.append((where, op.upper(), args))
@@ -92,7 +100,7 @@ def assemble(source):
             op, *args = expand(*args)
         if op not in isa.OPS:
             raise AsmError(f"line {where}: unknown instruction {op}")
-        kinds = isa.OPS[op][1]
+        kinds = isa.OPS[op][-1]
         if len(args) != len(kinds):
             raise AsmError(f"line {where}: {op} takes {len(kinds)} operands, got {len(args)}")
         try:
