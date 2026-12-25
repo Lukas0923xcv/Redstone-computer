@@ -47,6 +47,15 @@ def test_reset_at_any_moment(seed):
         assert c.run(30) == 30
 
 
+@pytest.mark.parametrize("wait", [226, 228, 231, 240])
+def test_start_right_after_a_reset(wait):
+    """RST is 1 from 150 to 221 rt after RESET. START counts again 4 rt later."""
+    with Console(randomprog.program(50)) as c:
+        c.run(40, presses(2, 0.5))
+        c.reset(wait)
+        assert c.run(60, presses(3)) == 60
+
+
 def test_halt_and_restart():
     with Console(assemble("LDI r1, 200\nLDI r2, 9\nPLOT r1, r2\nST [r2], r1\nHLT", isa)) as c:
         c.run(100)
@@ -58,6 +67,27 @@ def test_halt_and_restart():
 def test_pong_from_the_start():
     with Console(PONG) as c:
         assert c.run(400) == 400
+
+
+def players(skill, seed):
+    """Two players who follow the ball: K0/K1 for the left paddle r3, K2/K3 for the right one r5."""
+    rnd = random.Random(seed)
+
+    def press(n, m):
+        if m.regs[6] != 64 or m.keys or rnd.random() > skill:
+            return None
+        left = rnd.random() < 0.5
+        off = (m.regs[2] >> 4) - (m.regs[3 if left else 5] >> 4)
+        return None if off in (1, 2) else (0 if left else 2) + (off > 2)
+    return press
+
+
+@pytest.mark.parametrize("skill", [0.02, 0.1, 0.5])
+def test_pong_game_with_players(skill):
+    """0.02 loses points, 0.5 keeps the ball in play."""
+    with Console(PONG) as c:
+        assert c.run(2500, players(skill, 3)) == 2500 or c.model.halted
+        assert c.model.ram[2] == c.model.ram[31] == 255
 
 
 def test_the_comparison_notices_a_fault():
