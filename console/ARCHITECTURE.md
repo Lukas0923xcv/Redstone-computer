@@ -8,7 +8,7 @@ What changed and why:
 - One instruction, `MOVE`, moves a pixel, reports in C if the target was lit, and does nothing in that case. A second one, `BN`, loops while there is neither a hit nor a key press. Pong's ball needs two instructions per step.
 - Speed is limited by the server's work as well as by ticks: the first computer changes 32,600 blocks per instruction. Short lines and few switching lines matter as much as few gates.
 - Three cycle lengths instead of one. Branches and LDI skip the ALU time, memory and pixel instructions get extra time.
-- Wires run underneath the modules, in a slab of two layers. There is no wiring channel.
+- Wires run underneath the modules, in a slab of four layers. There is no wiring channel.
 
 Rules from the first computer still hold: Python generates every block, vanilla redstone only, no quasi-connectivity, no dependence on update order, direction or position, tests in MCHPRS (reference engine and Redpiler), no claim without test output. 1 rt = 1 redstone tick = 2 game ticks.
 
@@ -51,7 +51,7 @@ Storage is a repeater locked from the side, open while its strobe is 1. The stro
 5. P3 comes soon after P2, before the old values matter: the new instruction reaches the modules at least 13 rt after P3 rises.
 6. After the P2 of a MOVE that was not blocked, the screen clears the old pixel by itself, while the next instruction runs.
 
-Expected spacing, to be set from measured delays: P1-P2 13 rt (long: 45), P2-P3 12, P3-P1 70 (short: 42). Goal: short 67, normal 95, long 127 rt. The first computer needs 150.
+Spacing, from measured delays and the wires (`python -m console.timing`): P1-P2 10 rt (long: 43), P2-P3 8, P3-P1 68 (short: 51). That gives short 69, normal 86, long 119 rt. The first computer needs 150.
 
 ## Module contract
 
@@ -80,7 +80,7 @@ Expected spacing, to be set from measured delays: P1-P2 13 rt (long: 45), P2-P3 
 
 | Output | 1 for |
 |---|---|
-| ADD | ADD, TEST, PLOT, ERASE, MOVE |
+| ADD | ADD, TEST, PLOT, ERASE, MOVE, and without effect JMP, JK, HLT, BN |
 | CE | ADD only: the carry goes to C |
 | SUB AND OR XOR | that instruction |
 | SHR | SHR, LD (not IN), ST |

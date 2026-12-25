@@ -1,5 +1,7 @@
 # Redstone computer
 
+There are two computers here. The newer one has a 16 x 16 pixel screen, four keys and plays Pong and Breakout: [console/README.md](console/README.md), `game_computer.schem` and `breakout_computer.schem`. The rest of this page is about the first one with the decimal display.
+
 An 8-bit computer for Minecraft Java 26.3, made of vanilla redstone. Python generates every block, and the finished computer runs in the MCHPRS redstone engine in step with an emulator. It has not been run in Minecraft itself yet. [reports/test_report.md](reports/test_report.md) lists what was tested and what is left to check in the game.
 
 `computer.schem` holds the Fibonacci program. It counts 0, 1, 1, 2, 3, 5 and so on up to 233 and then halts.

@@ -3,13 +3,13 @@
  "START -> P1, short first instruction": 10,
  "START -> RUN": 11,
  "P1, P2, P3 width": 5,
- "RESET -> RST = 1": 150,
+ "RESET -> RST = 1": 137,
  "RST width": 71,
  "RST = 0 -> first START that counts": 4,
  "last P2 -> RST = 1, smallest": 66,
- "falling P3 -> RST = 1, smallest": 49,
- "block changes per short cycle": 542.0,
- "block changes per normal cycle": 626.0,
- "block changes per long cycle": 693.0,
+ "falling P3 -> RST = 1, smallest": 53,
+ "block changes per short cycle": 546.0,
+ "block changes per normal cycle": 638.0,
+ "block changes per long cycle": 744.0,
  "most switch-offs of one torch in 30 rt": 1
 }

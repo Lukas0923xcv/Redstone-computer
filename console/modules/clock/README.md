@@ -2,17 +2,22 @@
 
 `python -m console.modules.clock.generate` writes `clock.schem`. `python -m console.modules.clock.bench` measures and writes `delays.json`. Tests: `pytest -n 4 tests/test_console_clock.py`, output in `test_output.txt`.
 
-Box 18 x 8 x 14, 756 blocks. The limit is 36 x 24 x 32, the first computer's clock is 29 x 15 x 36 with 1878 blocks.
+Box 18 x 8 x 16, 753 blocks. The limit is 36 x 24 x 32, the first computer's clock is 29 x 15 x 36 with 1878 blocks.
 
 ## Ports
 
-| Port | x | Face | | Port | x | Face |
-|---|---|---|---|---|---|---|
-| P3 | 2 | north | | P2 | 2 | south |
-| LONG | 4 | north | | P1 | 6 | south |
-| RESET | 10 | north | | HALT | 12 | south |
-| RUN | 14 | north | | SHORT | 14 | south |
-| START | 16 | north | | RST | 16 | south |
+| Port | x | Face |
+|---|---|---|
+| RST | 2 | north |
+| P2 | 4 | north |
+| RESET | 8 | north |
+| HALT | 10 | north |
+| SHORT | 14 | north |
+| P3 | 2 | south |
+| START | 6 | south |
+| RUN | 8 | south |
+| LONG | 10 | south |
+| P1 | 12 | south |
 
 `build()` returns these cells. They change if the placement or the spacing changes, so read them from there.
 
@@ -20,23 +25,23 @@ Box 18 x 8 x 14, 756 blocks. The limit is 36 x 24 x 32, the first computer's clo
 
 | Quantity | rt |
 |---|---|
-| Short, normal, long cycle | 67, 95, 127 |
-| P1 to P2, long | 13, 45 |
-| P2 to P3 | 12 |
-| P3 to P1, short | 70, 42 |
+| Short, normal, long cycle | 69, 86, 119 |
+| P1 to P2, long | 10, 43 |
+| P2 to P3 | 8 |
+| P3 to P1, short | 68, 51 |
 | Width of P1, P2, P3 | 5 |
 | HALT, SHORT, LONG stable before the P1 of a short cycle (budget 3) | 3 |
-| START to P1 if the first instruction is short, else 28 more | 10 |
-| RESET to RST = 1 | 150 |
+| START to P1 if the first instruction is short, else 17 more | 10 |
+| RESET to RST = 1 | 137 |
 | RST width for a press of 10 rt | 71 |
 | Last P2 to RST = 1, worst case (required 65) | 66 |
 | RST = 0 to the first START that counts | 4 |
-| Block changes per short, normal, long cycle | 542, 626, 693 |
+| Block changes per short, normal, long cycle | 546, 638, 744 |
 | Most switch-offs of one torch in 30 rt (limit 8) | 1 |
 
 ## How it works
 
-The pulse passes the stop gate and the HALT and SHORT gate at one point, 42 rt after P3. A short instruction gives P1 there. Any other goes through 28 rt more. LONG splits the way from P1 to P2 in the same manner. The gates are comparators in subtract mode with one side input per condition. A pulse stopped by HALT or RESET is gone.
+The pulse passes the stop gate and the HALT and SHORT gate at one point, 51 rt after P3. A short instruction gives P1 there. Any other goes through 17 rt more. LONG splits the way from P1 to P2 in the same manner. The gates are comparators in subtract mode with one side input per condition. A pulse stopped by HALT or RESET is gone.
 
 RUN is a repeater locked from the side, which samples NOT (HALT or STOP) while a pulse is at the gate. START makes one pulse if RUN is 0.
 
@@ -61,7 +66,7 @@ The reset has no latch. RESET is widened from 10 to 71 rt, runs through one long
 | P3-P1 short | 22 to 73 |
 | P3-P1 | P3-P1 short plus 14 to 53 |
 
-The three boxes in `placement.py` differ in the length of their delay lines, and `build` takes the smallest one that fits. The default sits at the upper end of the small box for P1-P2 (at most 13) and P2-P3 (at most 12). One rt more needs the second box, 18 x 8 x 16. The third is 20 x 8 x 16. Outside the ranges some combinations still work, and the others raise an error.
+The three boxes in `placement.py` differ in the length of their delay lines, and `build` takes the smallest one that fits. The smallest, 18 x 8 x 14, holds P1-P2 up to 13, P2-P3 up to 12 and a P3-P1 short of 42. The second, 18 x 8 x 16, is the one the computer uses. The third is 20 x 8 x 16. Outside the ranges some combinations still work, and the others raise an error.
 
 ## Placement
 

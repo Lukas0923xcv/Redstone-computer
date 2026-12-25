@@ -1,12 +1,11 @@
 # Game computer: progress
 
-Lead thread: "Add a game display and Pong", branch `claude/project-thread-u08pre`.
+Finished in the simulator on 25.12.2026, branch `claude/project-thread-u08pre`. Lead thread: "Add a game display and Pong". Open: Lukas's check in vanilla 26.3, list in `reports/game_report.md`.
 
 | Item | State |
 |---|---|
-| Instruction set, assembler, emulator, Pong | done, Pong plays in the emulator (`tests/test_console_isa.py`) |
-| Interfaces (`arch.py`, `ARCHITECTURE.md`) | done |
-| Modules clock, pc, rom, control, regfile, alu, screen | one thread each |
-| Wiring generator, panel, integration, delivery | lead |
+| Instruction set, assembler, emulator, Pong, Breakout | done |
+| Modules clock, pc, rom, control, regfile, alu, screen | done, each with README, delays and tests |
+| Wiring, floor plan, timing, panel, integration | done, 138 x 56 x 170 blocks |
 
-Module threads: branch from `claude/project-thread-u08pre`, change only `console/modules/<name>/` and `tests/test_console_<name>.py`, push to your own branch, tell the lead thread the branch, size and delays.
+To change a module: fix its generator, run it and its tests, `floorplan.write_ports()`, then `python -m console.timing`. If the spacing differs from `SPACING` in the clock's generator, set it there and generate the clock again. If a box or port moved, search a new floor plan with `python -m console.floorplan` first (some minutes). Then export the `.schem` files in the root and `console/roms/` with `python -m console.computer` and run `tests/test_console_computer.py`.

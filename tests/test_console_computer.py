@@ -48,9 +48,9 @@ def test_reset_at_any_moment(seed):
         assert c.run(30) == 30
 
 
-@pytest.mark.parametrize("wait", [226, 228, 231, 240])
+@pytest.mark.parametrize("wait", [212, 214, 218, 230])
 def test_start_right_after_a_reset(wait):
-    """RST is 1 from 150 to 221 rt after RESET. START counts again 4 rt later."""
+    """RST is 1 from 137 to 208 rt after RESET. START counts again 4 rt later."""
     with Console(randomprog.program(50)) as c:
         c.run(40, presses(2, 0.5))
         c.reset(wait)
