@@ -1,0 +1,79 @@
+$ pytest -v -n 4 tests/test_alu.py -rP
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python3.13
+cachedir: .pytest_cache
+rootdir: /home/user/redstone-computer
+plugins: xdist-3.9.0, anyio-4.15.1
+created: 4/4 workers
+4 workers [40 items]
+tests/test_alu.py::test_edge_cases_and_1000_random_inputs[AND] 
+tests/test_alu.py::test_edge_cases_and_1000_random_inputs[ADD] 
+tests/test_alu.py::test_mixed_operations_everywhere[(8, 8, 8)-0-reference] 
+tests/test_alu.py::test_edge_cases_and_1000_random_inputs[XOR] 
+tests/test_alu.py::test_mixed_operations_everywhere[(8, 8, 8)-0-redpiler] 
+tests/test_alu.py::test_mixed_operations_everywhere[(8, 8, 8)-1-reference] 
+tests/test_alu.py::test_mixed_operations_everywhere[(8, 8, 8)-1-redpiler] 
+tests/test_alu.py::test_mixed_operations_everywhere[(8, 8, 8)-2-reference] 
+tests/test_alu.py::test_mixed_operations_everywhere[(8, 8, 8)-2-redpiler] 
+tests/test_alu.py::test_mixed_operations_everywhere[(8, 8, 8)-3-reference] 
+tests/test_alu.py::test_mixed_operations_everywhere[(8, 8, 8)-3-redpiler] 
+tests/test_alu.py::test_mixed_operations_everywhere[(15, 3, 0)-0-reference] 
+tests/test_alu.py::test_edge_cases_and_1000_random_inputs[OR] 
+tests/test_alu.py::test_edge_cases_and_1000_random_inputs[SHR] 
+tests/test_alu.py::test_mixed_operations_everywhere[(15, 3, 0)-0-redpiler] 
+tests/test_alu.py::test_mixed_operations_everywhere[(15, 3, 0)-1-reference] 
+tests/test_alu.py::test_mixed_operations_everywhere[(15, 3, 0)-2-redpiler] 
+tests/test_alu.py::test_mixed_operations_everywhere[(15, 3, 0)-3-reference] 
+tests/test_alu.py::test_mixed_operations_everywhere[(15, 3, 0)-3-redpiler] 
+tests/test_alu.py::test_mixed_operations_everywhere[(100, 9, 45)-0-reference] 
+tests/test_alu.py::test_edge_cases_and_1000_random_inputs[SUB] 
+tests/test_alu.py::test_mixed_operations_everywhere[(100, 9, 45)-0-redpiler] 
+tests/test_alu.py::test_mixed_operations_everywhere[(100, 9, 45)-1-redpiler] 
+tests/test_alu.py::test_mixed_operations_everywhere[(100, 9, 45)-2-reference] 
+tests/test_alu.py::test_mixed_operations_everywhere[(15, 3, 0)-2-reference] 
+tests/test_alu.py::test_mixed_operations_everywhere[(100, 9, 45)-2-redpiler] 
+tests/test_alu.py::test_mixed_operations_everywhere[(100, 9, 45)-3-redpiler] 
+tests/test_alu.py::test_mixed_operations_everywhere[(100, 9, 45)-3-reference] 
+tests/test_alu.py::test_full_speed_with_the_budgeted_timing[reference] 
+tests/test_alu.py::test_mixed_operations_everywhere[(15, 3, 0)-1-redpiler] 
+tests/test_alu.py::test_reset_clears_the_flags_and_they_stay_clear[reference] 
+tests/test_alu.py::test_reset_clears_the_flags_and_they_stay_clear[redpiler] 
+tests/test_alu.py::test_measured_delays 
+tests/test_alu.py::test_full_speed_with_the_budgeted_timing[redpiler] 
+tests/test_alu.py::test_stays_in_its_box_and_off_the_channel_face 
+tests/test_alu.py::test_missing_torches_are_noticed 
+tests/test_alu.py::test_a_capture_latch_that_never_closes_is_noticed 
+tests/test_alu.py::test_mixed_operations_everywhere[(100, 9, 45)-1-reference] 
+tests/test_alu.py::test_longest_path_stays_in_budget 
+tests/test_alu.py::test_saved_schematic_is_the_settled_circuit 
+==================================== PASSES ====================================
+_________________ test_edge_cases_and_1000_random_inputs[AND] __________________
+----------------------------- Captured stdout call -----------------------------
+AND worst delay to D and to the flags: (23, 7)
+_________________ test_edge_cases_and_1000_random_inputs[XOR] __________________
+----------------------------- Captured stdout call -----------------------------
+XOR worst delay to D and to the flags: (24, 7)
+_________________ test_edge_cases_and_1000_random_inputs[ADD] __________________
+----------------------------- Captured stdout call -----------------------------
+ADD worst delay to D and to the flags: (26, 7)
+_________________ test_edge_cases_and_1000_random_inputs[SHR] __________________
+----------------------------- Captured stdout call -----------------------------
+SHR worst delay to D and to the flags: (25, 7)
+__________________ test_edge_cases_and_1000_random_inputs[OR] __________________
+----------------------------- Captured stdout call -----------------------------
+OR worst delay to D and to the flags: (24, 7)
+_________________ test_edge_cases_and_1000_random_inputs[SUB] __________________
+----------------------------- Captured stdout call -----------------------------
+SUB worst delay to D and to the flags: (25, 7)
+_____________________________ test_measured_delays _____________________________
+----------------------------- Captured stdout call -----------------------------
+operands to D: 26 rt
+operands through the open capture latch: 28 rt
+falling P1 to closed capture latch: 4 rt
+rising P2 to Z, C: 7 rt
+falling P2 to closed flag latch: 5 rt
+RST to Z = C = 0: 8 rt
+______________________ test_longest_path_stays_in_budget _______________________
+----------------------------- Captured stdout call -----------------------------
+longest path: D 26 rt, through the capture latch 29 rt
+======================== 40 passed in 156.83s (0:02:36) ========================
