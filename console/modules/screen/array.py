@@ -19,13 +19,15 @@ The latch holds while S = 1 or T = 1. Dust on a block powers it weakly, which ot
 not see, so the pixel passes under S on its way north. Risers are glass staircases (signals only
 climb), R is a stone helix (signals come down).
 """
+from .rows import booster
+
 WIDE, HIGH, N = 3, 2, 16
 HALF = 8                             # rows per section of the risers and helices
 
 
 class Array:
     def __init__(self, g, x0, y0):
-        """x0: west end, y0: dust level of the bottom row (odd)."""
+        """x0: west end, y0: dust level of the bottom row."""
         self.g, self.x0, self.y0 = g, x0, y0
 
     def x(self, col, k=0):
@@ -100,14 +102,9 @@ class Array:
         self.zigzag(x, 8, y + 2, self.y(0))
 
     def riser_t(self, col):
-        g, x = self.g, self.x(col, 1)
-        y = self.y(HALF)
+        x, y = self.x(col, 1), self.y(HALF)
         self.zigzag(x, 10, self.y0, y)
-        g.solid((x, y - 1, 12))
-        g.torch((x, y, 12))
-        g.solid((x, y + 1, 12))
-        g.wall_torch((x, y + 1, 11), "north")
-        g.solid((x, y + 2, 11))
+        booster(self.g, x, 10, 1, y)
         self.zigzag(x, 10, y + 2, self.y(0))
 
     def helix(self, col):
@@ -127,7 +124,3 @@ class Array:
         g.wall_torch((x1, y - 1, 1), "north")
         g.dust((x1, y - 2, 1))
         g.wall_torch((x2, y - 3, 1), "east")
-
-    def r_end(self, col):
-        """Last dust of R, at level 1 or more."""
-        return (self.x(col, 1), self.y0, 2)
