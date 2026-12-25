@@ -1,8 +1,8 @@
 """Writes the input of place.cpp.
 
-    python -m console.modules.alu.search.spec slice 8 16        height, depth of the box
-    python -m console.modules.alu.search.spec west 8 16 8       height, depth, columns
-    python -m console.modules.alu.search.spec east 8 16 10
+    python -m console.modules.alu.search.spec slice 8 18        height, depth of the box
+    python -m console.modules.alu.search.spec west 8 18 8       height, depth, columns
+    python -m console.modules.alu.search.spec east 8 18 8
 
 The ends are searched against the finished bit slices next to them (layout_slice.txt).
 place.cpp prints a layout; one with "miss 0" and no unplaced part is complete.

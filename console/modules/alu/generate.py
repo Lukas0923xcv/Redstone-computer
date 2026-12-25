@@ -35,6 +35,7 @@ def circuit():
     c.dust.pop("o.-1", None)
     c.trim(keep=["SH0"])   # the end sections were searched against trimmed slices too
     c.join(read(HERE / "layout_west.txt", WEST))
+    del c.parts["Tar7"]     # CE and SUB already hold back the last carry
     c.join(moved(read(HERE / "layout_east.txt", EAST), WEST_COLUMNS + (BITS - KEEP) * PITCH))
     c.trim()
     refresh(c, "SH0", "SH0", WEAK)

@@ -9,7 +9,7 @@ import pytest
 from console import arch
 from console.check import check_interface
 from console.modules.alu.generate import build, circuit
-from console.modules.alu.measure import measure
+from console.modules.alu.measure import measure, off_delay
 from rsc.blocks import load
 from rsc.sim import Bench, Sim
 
@@ -68,9 +68,15 @@ def carry_cases(op):
     return out
 
 
+def single_bits():
+    """Every result with one bit set: each bit alone has to keep Z at 0."""
+    return [("OR", 1 << i, 0) for i in range(8)]
+
+
 def vectors(op, seed, count):
     rng = random.Random(seed)
     out = [(op, a, b) for a, b in itertools.product(EDGES, repeat=2)]
+    out += single_bits() if op == "OR" else []
     out += carry_cases(op) if op in ("ADD", "SUB") else []
     out += [(op, rng.randrange(256), rng.randrange(256)) for _ in range(count)]
     rng.shuffle(out)
@@ -99,6 +105,9 @@ def check(cases, missing=None, **kw):
         res = bench.run([{"RST": 1}, {"RST": 0}] + steps)
         assert [(o["Z"], o["C"]) for o, _ in res[:2]] == [(0, 0)] * 2
         res = res[2:]
+        end = bench.run([{**pins("ADD", 255, 1, 1), "FE": 1, "HIT": 0}, {"P1": 1}, {"P1": 0},
+                         {"P2": 1}, {"P2": 0}, {"RST": 1}, {"RST": 0}])
+        assert [(o["Z"], o["C"]) for o, _ in end[3:]] == [(1, 1)] * 2 + [(0, 0)] * 2
         if not kw.get("redpiler"):
             assert bench.sim.burnout() < 8
     flags, worst_d, worst_f = (0, 0), 0, 0
@@ -201,17 +210,26 @@ def test_reset_clears_the_flags_and_they_stay_clear(redpiler):
                 assert res[6][1] <= RST_FLAGS
 
 
+def quiet_bus(missing=None, count=1500, **kw):
+    """Without an operation, move the other inputs a few at a time and 1 to 4 rt apart, as they
+    arrive over wires of different length, and watch D in every tick."""
+    rng = random.Random(4)
+    grid, inputs, outputs = build()
+    grid.cells.pop(missing, None)
+    movable = [*operands(0, 0), "CE", "FE", "HIT"]
+    ports = [outputs[f"D{i}"][0] for i in range(8)]
+    with Bench(grid, inputs, outputs, **kw) as bench:
+        for _ in range(count):
+            for name in rng.sample(movable, rng.choice([1, 2, 8])):
+                bench.sim.use(bench.levers[name])
+            for levels in bench.sim.trace(rng.randrange(1, 5), ports):
+                assert not any(levels)
+
+
 @ENGINES
 def test_d_stays_0_without_an_operation(redpiler):
     """D is shared: not even a short pulse is allowed while A, B and the flag inputs move."""
-    rng = random.Random(4)
-    grid, inputs, outputs = build()
-    walk = [{**operands(rng.randrange(256), rng.randrange(256)), "CE": rng.randrange(2),
-             "FE": rng.randrange(2), "HIT": rng.randrange(2)} for _ in range(1000)]
-    walk += [operands(a, b) for a, b in itertools.product((0, 255, 0x55, 0xAA), repeat=2)]
-    with Bench(grid, inputs, outputs, redpiler=redpiler) as bench:
-        for out, times in bench.run(walk, per_output=True):
-            assert bus(out) == 0 and not any(times[f"D{i}"] for i in range(8))
+    quiet_bus(redpiler=redpiler)
 
 
 def test_measured_delays_are_within_budget_and_saved():
@@ -228,14 +246,18 @@ def test_interface():
 
 
 def works_without(cells):
-    """Does check() pass with these blocks missing? 200 cases find most faults at once."""
+    """Do check(), quiet_bus() and the time D takes to go off pass with these blocks
+    missing? Most faults show at once."""
     out = {}
     carries = [(*c, 1, 1, 0) for c in carry_cases("ADD")[::2]] + [(*c, 0, 1, 0) for c in carry_cases("SUB")[::2]]
+    bits = [(*c, 0, 1, 0) for c in single_bits()]
     for cell in cells:
         out[cell] = True
-        for cases in (mixed(1, 40), mixed(2, 160) + carries):
+        for cases in (mixed(1, 40), mixed(2, 160) + carries + bits):
             try:
                 check(cases, missing=cell)
+                quiet_bus(missing=cell, count=300)
+                assert off_delay(cell, 40) <= 12
             except (AssertionError, RuntimeError):  # RuntimeError: never settles
                 out[cell] = False
                 break

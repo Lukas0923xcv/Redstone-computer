@@ -1,6 +1,3 @@
-cost 118
-# NZ miss 0 pen 8
-miss 0
 part CE 14 1 0 south 0 north 0
 part FE 12 1 17 north 0 north 0
 part HIT 16 1 17 north 0 north 0

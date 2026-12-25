@@ -52,14 +52,6 @@ def measure(count=2500):
             note("A, B, operation -> D", t, d)
             note("A, B, operation -> flag capture latch", t, captures)
         bench.run([{"P1": 0}])
-        # -- D back to 0 when the operation ends, also with operands that move just then
-        rng = random.Random(6)
-        for op in OPS:
-            for a, b in [(255, 0), (0, 255), (255, 255), (255, 1), (0, 0)] + \
-                    [(rng.randrange(256), rng.randrange(256)) for _ in range(60)]:
-                off = pins(None, *rng.choice([(a, b), (b, a), (rng.randrange(256), 255)]))
-                t = bench.run([pins(op, a, b), off], per_output=True)[1][1]
-                note("operation -> D off", t, d)
         for case in (("ADD", 255, 1), ("OR", 1, 0), ("SUB", 1, 2), ("AND", 0, 0), ("SHR", 1, 0)) * 2:
             for hit in (0, 1):
                 res = bench.run([pins(*case, CE=1, FE=0, HIT=0), {"P1": 1}, {"P1": 0},
@@ -72,10 +64,37 @@ def measure(count=2500):
                              {"RST": 1}, {"RST": 0}], per_output=True)
             note("RST -> Z, C", res[5][1], ["Z", "C"])
     worst["HIT, FE -> flag latch"] = flag_setup()
+    worst["operation -> D off"] = off_delay()
     budgets = {f"{a} -> {b}": rt for a, b, rt, _ in arch.ALU.arcs} | {"operation -> D off": 12}
     assert set(worst) == set(budgets)
     return [dict(zip(("from", "to"), arc.split(" -> ")), measured_rt=worst[arc], budget_rt=rt)
             for arc, rt in budgets.items()]
+
+
+def off_delay(missing=None, count=150):
+    """From the end of an operation to the last tick with any D = 1. New operands arrive with it
+    or 3 or 5 rt later, as they do from the register file."""
+    grid, inputs, outputs = build()
+    grid.cells.pop(missing, None)
+    rng, worst = random.Random(6), 0
+    ports = [outputs[f"D{i}"][0] for i in range(8)]
+    with Bench(grid, inputs, outputs) as bench:
+        def put(values):
+            for name, bit in values.items():
+                if bench.state[name] != bit:
+                    bench.state[name] = bit
+                    bench.sim.use(bench.levers[name])
+
+        for op in OPS * count:
+            a, b, a2, b2 = (rng.choice([0, 255, 1, rng.randrange(256)]) for _ in range(4))
+            bench.run([pins(op, a, b)])
+            wait = rng.choice([0, 3, 5])
+            put(pins(None, a, b))
+            on = [any(v) for v in zip(*bench.sim.trace(wait, ports))][:wait]
+            put(pins(None, a2, b2))
+            on += [any(v) for v in zip(*bench.sim.trace(30, ports))]
+            worst = max(worst, *(t + 1 for t, v in enumerate(on) if v), 0)
+    return worst
 
 
 def flag_setup():

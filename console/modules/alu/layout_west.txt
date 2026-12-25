@@ -1,6 +1,3 @@
-cost 124
-# K1 miss 0 pen 8
-miss 0
 part ADD 4 1 17 north 0 north 0
 part OR 4 1 0 south 0 north 0
 part SUB 6 1 0 south 0 north 0

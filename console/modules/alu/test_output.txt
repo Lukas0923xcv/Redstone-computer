@@ -1,0 +1,56 @@
+============================= 41 passed in 48.20s ==============================
+A, B, operation -> D: 22 rt of 24
+A, B, operation -> flag capture latch: 25 rt of 28
+ADD 1193 cases, worst delay to D and to the flags: (20, 6)
+AND 1121 cases, worst delay to D and to the flags: (15, 6)
+HIT, FE -> flag latch: 0 rt of 4
+OR 1129 cases, worst delay to D and to the flags: (15, 6)
+P1 -> flag capture latch: 3 rt of 5
+P2 -> Z, C: 6 rt of 8
+P2 -> flag latch: 4 rt of 5
+PASSED tests/test_console_alu.py::test_d_stays_0_without_an_operation[redpiler] 
+PASSED tests/test_console_alu.py::test_d_stays_0_without_an_operation[reference] 
+PASSED tests/test_console_alu.py::test_edge_cases_and_1000_random_inputs[ADD] 
+PASSED tests/test_console_alu.py::test_edge_cases_and_1000_random_inputs[AND] 
+PASSED tests/test_console_alu.py::test_edge_cases_and_1000_random_inputs[OR] 
+PASSED tests/test_console_alu.py::test_edge_cases_and_1000_random_inputs[SHR] 
+PASSED tests/test_console_alu.py::test_edge_cases_and_1000_random_inputs[SUB] 
+PASSED tests/test_console_alu.py::test_edge_cases_and_1000_random_inputs[XOR] 
+PASSED tests/test_console_alu.py::test_every_net_has_dust_only_where_the_layout_says 
+PASSED tests/test_console_alu.py::test_full_speed_with_the_budgeted_timing[redpiler] 
+PASSED tests/test_console_alu.py::test_full_speed_with_the_budgeted_timing[reference] 
+PASSED tests/test_console_alu.py::test_interface 
+PASSED tests/test_console_alu.py::test_measured_delays_are_within_budget_and_saved 
+PASSED tests/test_console_alu.py::test_missing_parts_are_noticed 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(100, 9, 45)-0-redpiler] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(100, 9, 45)-0-reference] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(100, 9, 45)-1-redpiler] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(100, 9, 45)-1-reference] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(100, 9, 45)-2-redpiler] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(100, 9, 45)-2-reference] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(100, 9, 45)-3-redpiler] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(100, 9, 45)-3-reference] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(15, 3, 0)-0-redpiler] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(15, 3, 0)-0-reference] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(15, 3, 0)-1-redpiler] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(15, 3, 0)-1-reference] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(15, 3, 0)-2-redpiler] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(15, 3, 0)-2-reference] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(15, 3, 0)-3-redpiler] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(15, 3, 0)-3-reference] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(8, 8, 8)-0-redpiler] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(8, 8, 8)-0-reference] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(8, 8, 8)-1-redpiler] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(8, 8, 8)-1-reference] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(8, 8, 8)-2-redpiler] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(8, 8, 8)-2-reference] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(8, 8, 8)-3-redpiler] 
+PASSED tests/test_console_alu.py::test_mixed_operations_everywhere[(8, 8, 8)-3-reference] 
+PASSED tests/test_console_alu.py::test_reset_clears_the_flags_and_they_stay_clear[redpiler] 
+PASSED tests/test_console_alu.py::test_reset_clears_the_flags_and_they_stay_clear[reference] 
+PASSED tests/test_console_alu.py::test_saved_schematic_is_the_circuit_at_rest 
+RST -> Z, C: 8 rt of 24
+SHR 1121 cases, worst delay to D and to the flags: (7, 6)
+SUB 1193 cases, worst delay to D and to the flags: (20, 6)
+XOR 1121 cases, worst delay to D and to the flags: (16, 6)
+operation -> D off: 9 rt of 12
