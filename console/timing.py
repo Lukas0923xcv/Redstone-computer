@@ -17,6 +17,7 @@ SLACK = 2     # so that nothing depends on the order within a tick
 B8 = range(8)
 # Arcs that arch.py has no budget for, with the value to assume until a module reports its own.
 EXTRA = {("alu", "operation", "D off"): 12, ("control", "P2", "I hold"): 6,
+         ("control", "I", "P2"): 11,
          ("screen", "P2", "HIT, INH hold"): 20, ("screen", "controls", "M, HIT, INH off"): 10,
          ("rom", "A", "first change of I"): 9}
 
@@ -169,6 +170,8 @@ def constraints(w, D=measured):
         "M off before the next write, to P2": dec + w("control", "MRE", "screen")
             + D("screen", "controls", "M, HIT, INH off") + w.bus("screen", "regfile", b("M", B8))
             + D("regfile", "M, MRE, W", "registers") - p2["regfile"] - gap12,
+        "IN or JK at the key latches, to P2": instr + w.bus("rom", "control", ctl_i)
+            + D("control", "I", "P2") - p2["control"] - gap12,
         "RD, RWE at the registers, to P2": max(instr + w.bus("rom", "regfile", reg["RD"]),
                                              dec + w("control", "RWE", "regfile"))
             + D("regfile", "RD, RWE, INH", "registers") - p2["regfile"] - gap12,

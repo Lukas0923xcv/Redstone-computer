@@ -62,7 +62,7 @@ def write_ports():
     """ports.json of every module, from its generator. The outward side follows from the cell."""
     for name in arch.MODULES:
         grid, ins, outs = importlib.import_module(f"console.modules.{name}.generate").build()
-        flip = {"north": "south", "south": "north"}
+        flip = {"north": "south", "south": "north", "east": "west", "west": "east"}
         ports = {n: (c, flip[d]) for n, (c, d) in ins.items()} | dict(outs)
         (HERE / "modules" / name / "ports.json").write_text(json.dumps(ports, sort_keys=True) + "\n")
 
