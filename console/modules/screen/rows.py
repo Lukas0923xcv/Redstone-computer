@@ -8,8 +8,9 @@ from rsc.blocks import OPPOSITE
 
 S_PLANE = 5
 # (bit, v): x and z of the riser that is 1 when the bit is v
-RISERS = {("Y0", 0): (1, -5), ("Y0", 1): (1, -1), ("Y1", 0): (1, 3), ("Y1", 1): (1, 7),
-          ("Y2", 0): (1, 11), ("Y2", 1): (5, -4), ("Y3", 0): (5, 0), ("Y3", 1): (5, 8)}
+RISERS = {("Y0", 0): (1, -15), ("Y0", 1): (1, -11), ("Y1", 0): (1, -7), ("Y1", 1): (1, -3),
+          ("Y2", 0): (1, 1), ("Y2", 1): (5, -14), ("Y3", 0): (5, -10), ("Y3", 1): (5, -6)}
+RENEW = -5      # z of the repeater in the lines S
 
 
 def build(g, a):
@@ -20,7 +21,10 @@ def build(g, a):
         y = a.y(row) + 1
         zs = [z for (bit, v), (x, z) in RISERS.items() if row >> int(bit[1]) & 1 != v]
         for z in range(min(zs + [S_PLANE]), max(zs + [S_PLANE]) + 1):
-            g.dust((3, y, z))
+            if z == RENEW and z > min(zs):
+                g.repeater((3, y, z), "south")
+            else:
+                g.dust((3, y, z))
         for (bit, v), (x, z) in RISERS.items():
             if row >> int(bit[1]) & 1 != v:
                 g.repeater((2 if x == 1 else 4, y, z), "east" if x == 1 else "west")

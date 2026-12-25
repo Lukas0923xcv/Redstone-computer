@@ -8,13 +8,14 @@
 //         one line per occupied cell: "b x y z kind"    kind: s solid, o other
 //         "f x y z net"   dust forbidden here for all nets but this one (-1: for all)
 //         "n x y z"       no conducting block here
-//         "w name weight starts goals" then per start "x y z level", per goal "x y z"
+//         "w name weight starts goals" then per start "x y z level", per goal "x y z least level"
 //         "e"
 // stdout: per net "net i", then "d x y z stone" or "r x y z dir delaybase", or "fail ..."
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <map>
 #include <queue>
 #include <set>
@@ -31,16 +32,18 @@ const int DX[4] = {1, -1, 0, 0}, DZ[4] = {0, 0, 1, -1};   // east west south nor
 struct Node { int cell, level, parent; bool rep; int dir; float cost; bool stone; };
 struct Start { int cell, level; };
 struct Net {
-    string name; float weight; vector<Start> starts; vector<int> goals;
+    string name; float weight; vector<Start> starts; vector<int> goals; map<int, int> least;
     map<int, int> dust;            // cell: level
     set<int> stone;                // dust cells that need a conducting block below
     map<int, int> reps;            // cell: direction
 };
+const float HURRY = 1.5;            // above 1 the search is faster and the ways a little longer
 vector<char> kind, nosolid;
 vector<int> owner;                 // 0 free, -1 nobody, n + 1 only net n
 vector<int> pressDust, pressRep, stoneBan;
 vector<float> history;
 vector<Net> nets;
+bool blocked = false;
 
 bool inside(int x, int y, int z) { return x >= 1 && x < X - 1 && y >= 1 && y < Y && z >= 1 && z < Z - 1; }
 
@@ -95,11 +98,12 @@ bool route(int ni, float pf) {
         priority_queue<Q, vector<Q>, greater<Q>> heap;
         auto guess = [&](int c) {
             P p = at(c); int f = abs(p.x - gp.x) + abs(p.z - gp.z), v = abs(p.y - gp.y);
-            return (float)max(f, v) * (1 + REP / 16);
+            return (float)max(f, v) * (1 + REP / 16) * HURRY;
         };
-        set<int> tree;                              // own dust that a new way must not touch
-        for (auto &[c, l] : n.dust) tree.insert(c);
-        for (auto &[c, l] : n.dust) if (l > 1) {
+        static vector<char> tree;                   // own dust that a new way must not touch
+        tree.assign(X * Y * Z, 0);
+        for (auto &[c, l] : n.dust) tree[c] = 1;
+        for (auto &[c, l] : n.dust) {
             nodes.push_back({c, l, -1, false, -1, 0, false});
             heap.push({guess(c), (int)nodes.size() - 1});
         }
@@ -109,21 +113,23 @@ bool route(int ni, float pf) {
             Node a = nodes[k];
             if (best[a.cell] >= a.level + 1) continue;
             best[a.cell] = a.level + 1;
-            if (a.cell == goal) { end = k; break; }
+            if (a.cell == goal) { if (a.level >= n.least[goal]) { end = k; break; } continue; }
             P p = at(a.cell);
             int root = k; while (nodes[root].parent >= 0) root = nodes[root].parent;
             auto touches = [&](int c, int from) {   // would dust at c touch this net elsewhere?
-                bool bad = false;
+                bool bad = false, first = friends.count(nodes[root].cell) && from == nodes[root].cell;
                 around(c, [&](int q) {
-                    if (q != from && tree.count(q) && !(friends.count(q) && friends.count(nodes[root].cell) && from == nodes[root].cell)) bad = true;
+                    if (q != from && tree[q] && !(first && friends.count(q))) bad = true;
                 });
                 if (bad) return true;
                 P r = at(c);
                 for (int j = k; j >= 0; j = nodes[j].parent) {
-                    if (nodes[j].cell == from) continue;
                     P s = at(nodes[j].cell);
+                    if (nodes[j].rep && s.x - DX[nodes[j].dir] == r.x && s.z - DZ[nodes[j].dir] == r.z
+                        && abs(s.y - r.y) <= 1) return true;
+                    if (nodes[j].cell == from) continue;
                     int f = abs(s.x - r.x) + abs(s.z - r.z), v = abs(s.y - r.y);
-                    if ((f <= 1 && v <= 1) || (f == 0 && v <= 2)) return true;
+                    if (f <= 1 && v <= 1) return true;
                 }
                 return false;
             };
@@ -148,10 +154,15 @@ bool route(int ni, float pf) {
                         int b = id(p.x, p.y - 1, p.z);
                         if (nosolid[b] || (kind[b] && kind[b] != 's')) continue;
                         extra = pf * stoneBan[a.cell];
+                        // Its stone would cut the steps of own wire two levels below.
+                        int under = p.y >= 2 ? id(p.x, p.y - 2, p.z) : -1;
+                        bool cuts = under >= 0 && tree[under];
+                        for (int j = k; j >= 0 && !cuts; j = nodes[j].parent) cuts = nodes[j].cell == under;
+                        if (cuts) continue;
                         if (a.parent < 0 && kind[b] != 's' && !(friends.count(a.cell) == 0)) continue;
                     }
                     if (c != goal && touches(c, a.cell)) continue;
-                    if (c == goal && tree.count(goal)) continue;
+                    if (c == goal && tree[goal]) continue;
                     float cost = a.cost + 1 + 0.2f * abs(dy) + price(c, false) + extra;
                     nodes.push_back({c, a.level - 1, k, false, d, cost, dy < 0});
                     heap.push({cost + guess(c), (int)nodes.size() - 1});
@@ -166,7 +177,13 @@ bool route(int ni, float pf) {
                 heap.push({cost + guess(c), (int)nodes.size() - 1});
             }
         }
-        if (end < 0) return false;
+        if (end < 0) {
+            set<int> seen; for (auto &a : nodes) seen.insert(a.cell);
+            fprintf(stderr, "no way: %s to %d %d %d (least %d) from %d %d %d, %zu cells reached, %ld steps, best %d\n", n.name.c_str(),
+                    gp.x, gp.y, gp.z, n.least[goal], s0.x, s0.y, s0.z, seen.size(), steps, best[goal] - 1);
+            blocked = true;
+            continue;
+        }
         for (int k = end; k >= 0; k = nodes[k].parent) {
             Node &a = nodes[k];
             if (!n.dust.count(a.cell)) n.dust[a.cell] = a.level;
@@ -193,7 +210,7 @@ int main() {
             if (scanf("%63s %f %d %d", name, &n.weight, &s, &g) != 4) return 1;
             n.name = name;
             while (s--) { int l; if (scanf("%d %d %d %d", &x, &y, &z, &l) != 4) return 1; n.starts.push_back({id(x, y, z), l}); }
-            while (g--) { if (scanf("%d %d %d", &x, &y, &z) != 3) return 1; n.goals.push_back(id(x, y, z)); }
+            while (g--) { int l; if (scanf("%d %d %d %d", &x, &y, &z, &l) != 4) return 1; n.goals.push_back(id(x, y, z)); n.least[id(x, y, z)] = l; }
             nets.push_back(n);
             continue;
         }
@@ -219,16 +236,17 @@ int main() {
             if (!route(i, pf)) { printf("fail %s\n", nets[i].name.c_str()); return 0; }
             occupy(nets[i], 1);
         }
+        if (blocked) { printf("fail blocked\n"); return 0; }
         dirty.clear();
         int clashes = 0; string who;
         for (int i : order) {
             Net &n = nets[i]; occupy(n, -1); bool bad = false;
-            for (auto &[c, l] : n.dust) if (pressDust[c] || (n.stone.count(c) && stoneBan[c])) { history[c] += 1; clashes++; bad = true; }
-            for (auto &[c, d] : n.reps) if (pressRep[c]) { history[c] += 1; clashes++; bad = true; }
+            for (auto &[c, l] : n.dust) if (pressDust[c] || (n.stone.count(c) && stoneBan[c])) { history[c] += 4; clashes++; bad = true; }
+            for (auto &[c, d] : n.reps) if (pressRep[c]) { history[c] += 4; clashes++; bad = true; }
             occupy(n, 1);
             if (bad) { dirty.insert(i); who += n.name + " "; }
         }
-        fprintf(stderr, "round %d clashes %d nets %zu\n", round, clashes, dirty.size());
+        setvbuf(stderr,0,_IOLBF,1000); fprintf(stderr, "round %d clashes %d nets %zu, %.0f s\n", round, clashes, dirty.size(), clock() / 1e6);
         if (dirty.size() && dirty.size() < 9) fprintf(stderr, "   %s\n", who.c_str());
         if (!clashes) {
             for (Net &n : nets) {
@@ -238,7 +256,21 @@ int main() {
             }
             return 0;
         }
-        pf = min(pf * 1.3f, 60.f);
+        pf = min(pf * 1.3f, 400.f);
+    }
+    for (int i : order) {                          // what is left, for the log
+        Net &n = nets[i]; occupy(n, -1);
+        for (auto &[c, l] : n.dust) if (pressDust[c] || (n.stone.count(c) && stoneBan[c])) {
+            P p = at(c); string other;
+            for (Net &m : nets) if (&m != &n) {
+                bool hit = false;
+                for (auto &[q, w] : m.dust) { P r = at(q); if (abs(r.x - p.x) + abs(r.z - p.z) <= 1 && abs(r.y - p.y) <= 2) hit = true; }
+                for (auto &[q, w] : m.reps) { P r = at(q); if (r.x == p.x && r.z == p.z && abs(r.y - p.y) <= 1) hit = true; }
+                if (hit) other += " " + m.name;
+            }
+            fprintf(stderr, "clash %s %d %d %d with%s, history %.0f\n", n.name.c_str(), p.x, p.y, p.z, other.c_str(), history[c]);
+        }
+        occupy(n, 1);
     }
     printf("fail congestion\n");
 }

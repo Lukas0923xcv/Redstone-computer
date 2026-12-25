@@ -20,9 +20,9 @@ from rsc.blocks import run_wire
 READ = -2
 READ_LEVEL = {k: 2 * k + 1 for k in range(8)}
 DATA = {k: (3, 2 * k + 1) for k in range(6)} | {6: (8, 8), 7: (8, 10)}
-ADDRESS = {("X0", 0): (8, 2), ("X0", 1): (8, 4), ("X1", 0): (8, 6),
-           ("X1", 1): (13, 1), ("X2", 0): (13, 3), ("X2", 1): (13, 5),
-           ("X3", 0): (13, 7), ("X3", 1): (13, 9)}
+ADDRESS = {("X0", 0): (13, 1), ("X0", 1): (13, 3), ("X3", 0): (13, 5),
+           ("X3", 1): (13, 7), ("X1", 0): (13, 9),
+           ("X1", 1): (8, 2), ("X2", 0): (8, 4), ("X2", 1): (8, 6)}
 # ADDRESS[bit, v]: the line that is 1 when the bit is v, so columns with the other value listen
 STROBE = (13, 14)
 
