@@ -9,7 +9,8 @@ from console import computer, isa, randomprog, timing
 from console.computer import Console, Mismatch, build
 from rsc.assembler import assemble
 
-PONG = assemble((Path(__file__).parent.parent / "console/programs/pong.asm").read_text(), isa)
+PROGRAMS = Path(__file__).parent.parent / "console/programs"
+PONG = assemble((PROGRAMS / "pong.asm").read_text(), isa)
 
 
 def presses(seed, chance=0.15):
@@ -88,6 +89,23 @@ def test_pong_game_with_players(skill):
     with Console(PONG) as c:
         assert c.run(2500, players(skill, 3)) == 2500 or c.model.halted
         assert c.model.ram[2] == c.model.ram[31] == 255
+
+
+def test_breakout():
+    """The player of test_console_isa.py, who hits most of the time."""
+    rnd = random.Random(1)
+
+    def press(n, m):
+        if m.pc not in (34, 35) or not m.regs[5] or m.keys:
+            return None
+        off = min(13, max(2, (m.regs[2] & 15) + (1 if m.regs[4] & 15 == 1 else -1))) - (m.regs[3] & 15)
+        if off < 0 or off > 3:
+            return int(off > 3)
+        return rnd.randrange(2) if rnd.random() < 0.03 else None
+
+    with Console(assemble((PROGRAMS / "breakout.asm").read_text(), isa)) as c:
+        c.run(2000, press)
+        assert c.model.regs[5] < 21
 
 
 def test_the_comparison_notices_a_fault():

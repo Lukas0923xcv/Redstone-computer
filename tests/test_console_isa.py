@@ -99,3 +99,35 @@ def test_quiet_words_do_the_same(seed):
         if n % 9 == 0:
             a.press(n % 4), b.press(n % 4)
         a.step(), b.step()
+
+
+def breakout(seed, skill, steps=20_000):
+    rnd = random.Random(seed)
+    m = Machine(assemble((PONG.parent / "breakout.asm").read_text(), isa))
+    while not m.halted and steps:
+        steps -= 1
+        if m.pc in (34, 35) and m.regs[5] and not m.keys and rnd.random() < skill:
+            ball, paddle = m.regs[2] & 15, m.regs[3] & 15
+            off = min(13, max(2, ball + (1 if m.regs[4] & 15 == 1 else -1))) - paddle
+            if off < 0 and paddle > 1:
+                m.press(0)
+            elif off > 3 and paddle < 11:
+                m.press(1)
+            elif rnd.random() < 0.03 and (off < 2 and paddle > 1 or off > 1 and paddle < 11):
+                m.press(int(paddle < 11 and off > 1))      # vary the angle, or the ball runs in circles
+        m.step()
+    return m
+
+
+def lit(m, first, last):
+    return sum(bin(b).count("1") for b in m.ram[first:last])
+
+
+def test_breakout_can_be_won_and_lost():
+    won = [breakout(seed, 1) for seed in range(8)]
+    assert any(m.halted and m.regs[5] == 0 and lit(m, 4, 10) <= 6 + 1 for m in won)   # walls, ball
+    for m in [breakout(seed, 0.1) for seed in range(8)] + won:
+        assert m.halted or m.regs[5] < 21
+        assert m.ram[:2] == m.ram[30:] == [255, 255]                               # top and bottom
+        assert all(m.ram[i] & 1 and m.ram[i + 1] & 128 for i in range(2, 30, 2))   # side walls
+        assert lit(m, 28, 30) in (6, 7)              # paddle, ball

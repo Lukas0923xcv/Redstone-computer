@@ -24,6 +24,7 @@ MODULES = Path(__file__).resolve().parent / "modules"
 CONTROLS = ["ADD", "SUB", "AND", "OR", "XOR", "SHR", "CE", "FE", "RWE", "MRE", "MWE", "PIX", "SET",
             "CLR", "HALT", "SHORT", "LONG"]
 SHORT = {"NOP", "LDI", "IN", "JMP", "JK", "BZ", "BC", "BN", "HLT"}
+SUM_IDLE = {"JMP", "JK", "HLT", "BN"}   # the ALU goes on adding, nothing uses D
 ERASED = 75      # rt after P2 by which the second write of a MOVE must show on the lamps
 KEYS_SEEN = 24   # rt after P2 from which a press only counts for the P2 after it
 
@@ -115,7 +116,7 @@ def rom_only(words):
 
 
 def expected(m):
-    """Every net between modules while the instruction at m.pc is settled, just before P1."""
+    """Every net between modules that matters while the instruction at m.pc is settled, just before P1."""
     word = m.rom[m.pc]
     name, rd, ra, rb = isa.fields(word)
     a, b = m.regs[ra], m.regs[rb]
@@ -132,14 +133,15 @@ def expected(m):
         d = {"LDI": word & 255, "IN": m.keys}.get(name, 0)
     out = {op: int(name == op) for op in ("SUB", "AND", "OR", "XOR")}
     pixel = name in isa.PIXEL
-    out |= {"ADD": int(name == "ADD" or pixel), "SHR": int(name in ("SHR", "LD", "ST")), "CE": int(name == "ADD"),
+    out |= {"ADD": int(name == "ADD" or pixel or name in SUM_IDLE), "SHR": int(name in ("SHR", "LD", "ST")), "CE": int(name == "ADD"),
             "FE": int(name in isa.FLAGS), "RWE": int(name in isa.WRITES_RD),
             "MRE": int(name == "LD"), "MWE": int(name == "ST"), "PIX": int(pixel),
             "SET": int(pixel and word & 1), "CLR": int(pixel and word >> 1 & 1),
             "HALT": int(name == "HLT"), "SHORT": int(name in SHORT),
             "LONG": int(pixel or name in ("LD", "ST")), "Z": m.z, "C": m.c, "KP": int(m.keys > 0)}
     for bus, value, width in (("PC", m.pc, 7), ("I", word, 16), ("A", a, 8), ("B", b, 8), ("D", d, 8)):
-        out |= {f"{bus}{i}": value >> i & 1 for i in range(width)}
+        if bus != "D" or name not in SUM_IDLE:
+            out |= {f"{bus}{i}": value >> i & 1 for i in range(width)}
     return out
 
 

@@ -23,9 +23,9 @@ from .wiring import Router, RoutingError
 
 HERE = Path(__file__).resolve().parent
 PLAN = HERE / "floorplan.json"
-LAYERS = 3
+LAYERS = 4
 FLOOR = 2 * LAYERS            # y of the module floors
-PORT_GAP, FULL_GAP = 5, 4     # free blocks in front of a face with ports, and more if it is full
+PORT_GAP, FULL_GAP = 4, 3     # free blocks in front of a face with ports, and more if it is full
 SIDE_GAP = 2                  # in front of a face without ports
 VIEW = 10                     # blocks between the screen and the panel
 EDGE = 6                      # room for wires around the modules
@@ -34,8 +34,10 @@ AREA, LENGTH, OVERLAP = 0.06, 0.25, 25
 PATH = 4                      # price of a block on the longest path of a phase
 WEIGHT = {**{f"PC{i}": 3 for i in range(7)}, **{f"I{i}": 2 for i in range(16)},
           **{f"{b}{i}": 1 for b in "ABDWM" for i in range(8)},
-          **{s: 1.5 for s in (*arch.OPS, "HALT", "SHORT", "LONG", "HIT", "INH", "P1", "P2", "P3")}}
+          **{s: 1.5 for s in (*arch.OPS, "HALT", "SHORT", "LONG", "HIT", "INH", "P3")}, "P1": 0.2, "P2": 0.2}
 OTHER = 0.5                   # both only for the router: 0 = least wire, 1 and more = shortest ways
+# Block changes per block of wire, measured in Pong, against 1.2 of the data lines.
+BUSY = {"P1": 4, "P2": 4, "P3": 4, **{n: 1.5 for n in ("RWE", "SHORT", "LONG", "HALT", "SET", "CLR", "PIX", "INH")}}
 
 
 @lru_cache(None)
@@ -198,7 +200,7 @@ def search(seconds, seed=0, threads=4):
 
     nets = arch.nets()
     text.append(str(len(nets)))
-    text += [f"{LENGTH} {len(d + s)} " + " ".join(pin(*p) for p in d + s) for _, d, s in nets]
+    text += [f"{LENGTH * BUSY.get(n, 1)} {len(d + s)} " + " ".join(pin(*p) for p in d + s) for n, d, s in nets]
     groups, phases = paths()
     text.append(str(len(groups)))
     text += [f"{len(g)} " + " ".join(f"{pin(a, p)} {pin(b, q)}" for a, p, b, q in g) for g in groups.values()]
