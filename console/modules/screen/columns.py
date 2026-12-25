@@ -27,8 +27,9 @@ ADDRESS = {("X0", 0): (13, 1), ("X0", 1): (13, 3), ("X3", 0): (13, 5),
 STROBE = (13, 14)
 
 
-def build(g, a, west):
-    """west: x where the lines from the control logic begin. a: the Array above."""
+def build(g, a, west, read_taps):
+    """west: x where the lines from the control logic begin. a: the Array above. read_taps: x where
+    each read line is tapped."""
     assert a.y0 == 16
     taps = {}
     for c in range(16):
@@ -53,8 +54,14 @@ def build(g, a, west):
                  keep_dust=[(x, y, z) for x in xs])
     for k, y in READ_LEVEL.items():
         xs = [a.x(c, 1 if k % 2 else 2) for c in (k, k + 8)]
-        run_wire(g, [(x, y, READ) for x in range(xs[0], a.x(15, 2) + 1)], "east", None,
-                 sources=dict.fromkeys([(x, y, READ) for x in xs], 14 + k % 2), final=2)
+        end, tap = a.x(15, 2), read_taps[k]
+        stop = end if tap < xs[1] else tap      # renewed right behind the tap
+        run_wire(g, [(x, y, READ) for x in range(xs[0], stop + 1)], "east", None,
+                 sources=dict.fromkeys([(x, y, READ) for x in xs], 14 + k % 2),
+                 keep_dust=[(tap, y, READ)], final=2)
+        if stop < end:
+            g.repeater((stop + 1, y, READ), "east")
+            run_wire(g, [(x, y, READ) for x in range(stop + 2, end + 1)], "east", 15, final=2)
     return {"address": ADDRESS, "data": DATA, "strobe": STROBE}
 
 

@@ -181,7 +181,7 @@ def constraints(g, nets):
     return out, index
 
 
-def route(places, rounds=80):
+def route(places, rounds=50):
     g, _, _, nets = control.assemble(places, None)
     lines, index = constraints(g, nets)
     lines = [f"{SIZE[0]} {SIZE[1]} {SIZE[2]} {rounds}"] + lines
@@ -195,38 +195,38 @@ def route(places, rounds=80):
         subprocess.run(["g++", "-O3", "-march=native", "-std=c++17", "-o", exe,
                         str(Path(__file__).with_name("route.cpp"))], check=True)
         answer = subprocess.run([exe], input="\n".join(lines), capture_output=True, text=True)
-    print(answer.stderr[-9000:])
+    log = [l for l in answer.stderr.splitlines() if not l.startswith("round")]
     wires, now = {}, None
     for line in answer.stdout.splitlines():
         word, *rest = line.split()
         if word == "fail":
-            print(line)
-            return None
+            return None, "; ".join(log[:3])
         if word == "net":
             now = wires.setdefault(rest[0], {"dust": [], "repeaters": []})
         else:
             now["dust" if word == "d" else "repeaters"].append([int(v) for v in rest])
-    return wires or None
+    return wires, "ok"
 
 
 def attempt(seed):
     p = Placement(seed)
     cost = p.anneal()
-    return cost, seed, p.places
+    wires, log = route(p.places)
+    return seed, round(cost), p.places, wires, log
 
 
 def main(seeds):
     from multiprocessing import Pool
+    found = []
     with Pool() as pool:
-        tries = sorted(pool.imap_unordered(attempt, seeds), key=lambda t: t[0])
-    for cost, seed, places in tries:
-        print("seed", seed, "cost", round(cost))
-        wires = route(places)
-        if wires:
-            print("repeaters", sum(len(w["repeaters"]) for w in wires.values()),
-                  "dust", sum(len(w["dust"]) for w in wires.values()))
-            control.LAYOUT.write_text(json.dumps({"places": places, "wires": wires}) + "\n")
-            return
+        for seed, cost, places, wires, log in pool.imap_unordered(attempt, seeds):
+            repeaters = sum(len(w["repeaters"]) for w in wires.values()) if wires else None
+            print("seed", seed, "cost", cost, "repeaters", repeaters, log, flush=True)
+            if wires:
+                found.append((repeaters, places, wires))
+    if found:
+        _, places, wires = min(found, key=lambda f: f[0])
+        control.LAYOUT.write_text(json.dumps({"places": places, "wires": wires}) + "\n")
 
 
 if __name__ == "__main__":

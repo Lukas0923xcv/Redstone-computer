@@ -19,9 +19,11 @@ LAYOUT = Path(__file__).with_name("layout.json")
 BACK = 24                   # z of the array's plane 0
 SLOTS = (0, 3, 6, 1, 4, 7, 2, 5)    # address bit of each pair of switch columns, from the west
 SWITCH_X = 6
-LOCK_Z, SELECT_Z, RISER_Z = 6, 11, 13
+LOCK_Z, SELECT_Z, RISER_Z = 4, 11, 13
 M_X = 38
 HIT_X = 54
+H_LANDING = (19, 20)        # x where the data lines run level on their way down, for repeaters
+H_Y = 18                    # level at which the data lines begin their way down
 READ_Z = BACK - 2
 M_TAPS = (38, 40, 42, 44, 46, 48, 52, 50)   # x where each read line is tapped for M
 TURN = ["east", "south", "west", "north"]
@@ -183,7 +185,9 @@ class Part:
         for x, net in ((5, "MWEgn"), (8, "SETg")):
             for z in range(15):
                 self.put("dust", (x, 1, z))
-            self.goals.append((net, (x, 1, 14), 15))
+            self.put("repeater", (x, 1, 15), "north")
+            self.put("dust", (x, 1, 16))
+            self.goals.append((net, (x, 1, 16), 1))
 
     def placed(self, pos, turns):
         """The part at pos after `turns` clockwise quarter turns: (cells, goals, starts)."""
@@ -250,7 +254,7 @@ def switch(g, nets):
     level 1 W as a pixel number, 3 W as a byte number, 5 the latched A, 7 no address at all."""
     west, east = SWITCH_X - 2, SWITCH_X + 31
     for y, z, name in ((2, SELECT_Z, "SPn"), (4, SELECT_Z, "SBn"), (6, SELECT_Z, "SOn"),
-                       (6, LOCK_Z, "LOCKA")):
+                       (7, LOCK_Z, "LOCKA")):
         row = [(x, y, z) for x in range(west, east + 2 - east % 2)]
         way = "west" if name in ("SOn", "LOCKA") else "east"    # the slow ones from the other end
         row = row[::-1] if way == "west" else row
@@ -264,22 +268,25 @@ def switch(g, nets):
         for z in range(1, 11):
             g.dust((x, 1, z))
         gate_pair(g, x, 1)
-        # A climbs over the lines of W into its latch.
-        for y in range(1, 6):
-            g.dust((x + 2, y, y), "glass")
-        g.repeater((x + 1, 5, 5), "west", 4)
-        g.dust((x, 5, 5))
-        g.repeater((x, 5, LOCK_Z + 1), "south", 2)
-        g.repeater((x + 1, 5, LOCK_Z + 1), "west")
-        g.dust((x + 2, 5, LOCK_Z + 1))
-        for z in (8, 9, 10):
+        # A climbs to its latch at z = 6. The line that locks passes two levels above the input.
+        for y, z in ((1, 1), (2, 2), (3, 3), (4, 2), (5, 3)):
+            g.dust((x + 2, y, z), "glass")
+        g.repeater((x + 1, 5, 3), "west", 4)
+        for z in (3, 4, 5):
+            g.dust((x, 5, z))
+        g.repeater((x, 5, LOCK_Z + 2), "south", 2)
+        g.repeater((x + 1, 5, LOCK_Z + 2), "west")
+        g.dust((x + 2, 6, LOCK_Z + 1))
+        g.dust((x + 2, 5, LOCK_Z + 2))
+        for z in (7, 8, 9, 10):
             g.dust((x, 5, z))
         gate_pair(g, x, 5)
         if bit + 3 < 8:     # this bit of W is bit + 3 of a pixel number: over to the next pair
-            for p in ((x + 1, 2, 6), (x + 2, 3, 6), (x + 3, 3, 6)):
+            # The next pair climbs at z = 6 too, so this one must arrive behind that place.
+            for p in ((x + 1, 2, 6), (x + 2, 3, 6), (x + 3, 3, 6), (x + 3, 3, 7)):
                 g.dust(p, "glass")
         if bit >= 3:
-            for z in range(6, 11):
+            for z in range(7, 11):
                 g.dust((x, 3, z), "glass" if z < 10 else "stone")
             gate_pair(g, x, 3)
         top = 7 if bit in (3, 7) else 5
@@ -288,8 +295,11 @@ def switch(g, nets):
                 g.wall_torch((x + 2 * v, 7, SELECT_Z + 1), "south")
             for y in range(1, top + 1):
                 g.dust((x + 2 * v, y, RISER_Z + 1 - y % 2), "glass")
-            name = f"X{bit}={v}" if bit < 4 else f"Y{bit - 4}={v}"
-            nets.start(name, (x + 2 * v, top, RISER_Z), 16 - top)
+            if bit >= 4:
+                column = x + 2 * v
+                level = lay(g, [(column, y, RISER_Z + 1 - y % 2) for y in range(1, 12)]
+                    + [(column, 11, RISER_Z - 1), (column, 11, RISER_Z - 2)], 15)
+                nets.start(f"Y{bit - 4}={v}", (column, 11, RISER_Z - 2), level)
 
 
 def gate_pair(g, x, y):
@@ -336,25 +346,81 @@ def hit_riser(g, nets):
     nets.start("HOR", (HIT_X - 2, 15, z))
 
 
+def lay(g, path, level):
+    """Dust along the path, with repeaters where the level would run out. The level counts for the
+    first cell. Steps down stand on stone. Returns the level at the end."""
+    step = lambda a, b: tuple(q - p for p, q in zip(a, b))
+    names = {v: k for k, v in DIRS.items()}
+
+    def flat(i):
+        """A repeater can stand at i: dust before and after it, all in one line."""
+        if not 0 < i < len(path) - 1:
+            return False
+        d = step(path[i - 1], path[i])
+        return d == step(path[i], path[i + 1]) and d in names
+
+    i = 0
+    while i < len(path):
+        if i and path[i - 1] in g.cells and g.cells[path[i - 1]][0] == "repeater":
+            level = 15
+        later = next((j for j in range(i + 1, len(path)) if flat(j)), None)
+        # The dust before the next place for a repeater still needs a level.
+        if flat(i) and (later is not None and level - (later - 1 - i) < 1
+                        or later is None and level - (len(path) - 1 - i) < 1):
+            g.repeater(path[i], names[step(path[i - 1], path[i])], block="glass")
+        else:
+            down = i + 1 < len(path) and path[i + 1][1] < path[i][1]
+            if path[i] not in g.cells:
+                g.dust(path[i], "stone" if down else "glass")
+            assert level > 0, ("no level left", path[i])
+        level -= 1
+        i += 1
+    return level + 1
+
+
+def lower(x, y, z, end, first, steps):
+    """South from z to end, `steps` levels down in all, one at every second block from `first`.
+    In a stack two levels apart the stone below one wire cuts the steps of the wire under it, so
+    the steps must not follow each other directly."""
+    out = []
+    for v in range(z, end + 1):
+        done = min(steps, max(0, (v - first + 1) // 2))
+        out.append((x, y - done, v))
+    return out
+
+
 def lines(g, nets, address, data, strobe):
-    """The lines under the array continue around the corner to the north."""
-    def bend(net, x, y, z0, z):
-        """Comes from the north two levels higher, so that the ports in the west pass below.
-        The steps stand on stone, which keeps the lines above and below apart."""
-        path = [(x, y + 2, v) for v in range(z0, z - 3)] \
-            + [(x, y + 1, z - 3), (x, y + 1, z - 2), (x, y, z - 1)] \
-            + [(v, y, z) for v in range(x, 6)]
-        for c in path:
-            # A stack two levels apart may only step down at every second block: stone below
-            # one wire cuts the steps of the wire under it.
-            g.dust(c, "stone" if c[1] > y and c[2] in (z - 4, z - 2) else "glass")
-        nets.goal(net, path[0], len(path))
-    column = {BACK + 3: (5, BACK - 1), BACK + 8: (3, BACK - 1), BACK + 13: (1, BACK + 6)}
-    for net, (z, y) in [*((f"{b}={v}", c) for (b, v), c in address.items()),
-                        *((f"H{k}", c) for k, c in data.items())]:
-        z += BACK
-        bend(net, column[z][0], y, column[z][1], z)
-        g.repeater((6, y, z), "east")
+    """The stacks of lines from the switch and the data gates around the corner to the array.
+
+    Seen from the corner, the stack that goes furthest south lies outside: z = BACK - 8 and x = 1
+    for plane 13, BACK - 6 and x = 3 for plane 8, BACK - 4 and x = 5 for the data in plane 3."""
+    for (bit, v), (plane, y) in address.items():
+        x0, end = slot_x(int(bit[1])) + 2 * v, BACK + plane
+        x1, z, first, raised = (1, BACK - 8, BACK + 1, 5) if plane == 13 else (3, BACK - 6, BACK - 4, 4)
+        top = y + raised
+        path = [(x0, h, RISER_Z + 1 - h % 2) for h in range(1, top + 1)]
+        path += [(x0, top, v) for v in range(RISER_Z + 2, z)]
+        path += [(x, top, z) for x in range(x0, x1, -1)]
+        path += lower(x1, top, z, end, first, raised)
+        path += [(x, y, end) for x in range(x1 + 1, 6)]
+        lay(g, path, 15)
+        g.repeater((6, y, end), "east")
+    for k, (plane, y) in data.items():
+        end = BACK + plane
+        x1, z, first, raised, turn = (5, BACK - 4, BACK - 3, 2, 13 - k) if plane == 3 \
+            else (3, BACK - 6, BACK - 4, 4, 15 - k)
+        top = y + raised
+        rise = [(turn, top, z)]
+        while rise[-1][1] < H_Y:
+            x, h, _ = rise[-1]
+            rise.append((x + 1, h + (x + 1 not in H_LANDING), z))
+        rise = rise[1:]
+        path = rise[::-1] + [(x, top, z) for x in range(turn, x1, -1)]
+        path += lower(x1, top, z, end, first, raised)
+        path += [(x, y, end) for x in range(x1 + 1, 6)]
+        lay(g, path, 12)
+        nets.goal(f"H{k}", path[0], 12)
+        g.repeater((6, y, end), "east")
     z, y = strobe[0] + BACK, strobe[1]
     path = [(3, y, v) for v in range(BACK + 2, z + 1)] + [(4, y, z), (5, y, z)]
     for c in path:
@@ -389,7 +455,7 @@ def core():
     from .array import Array
     inner = Grid()
     a = Array(inner, 7, 16)
-    ends = columns.build(inner, a, 7)
+    ends = columns.build(inner, a, 7, M_TAPS)
     decoder = {k: (x, y, z + BACK) for k, ((x, y, z), _) in rows.build(inner, a).items()}
     a.build()
     g = Grid()

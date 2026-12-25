@@ -150,6 +150,14 @@ bool route(int ni, float pf) {
                         if (low.y + 1 >= Y || kind[id(low.x, low.y + 1, low.z)]) continue;
                     }
                     float extra = 0;
+                    if (dy) {                       // own stone two levels up cuts this step as well
+                        P low = dy > 0 ? p : P{x, y, z};
+                        int above = low.y + 2 < Y ? id(low.x, low.y + 2, low.z) : -1;
+                        bool cut = above >= 0 && n.stone.count(above);
+                        for (int j = k; j >= 0 && !cut; j = nodes[j].parent)
+                            cut = nodes[j].stone && nodes[nodes[j].parent].cell == above;
+                        if (cut) continue;
+                    }
                     if (dy < 0) {                   // the upper one stands on a conductor
                         int b = id(p.x, p.y - 1, p.z);
                         if (nosolid[b] || (kind[b] && kind[b] != 's')) continue;

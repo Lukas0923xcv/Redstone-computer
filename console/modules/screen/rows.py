@@ -8,8 +8,8 @@ from rsc.blocks import OPPOSITE
 
 S_PLANE = 5
 # (bit, v): x and z of the riser that is 1 when the bit is v
-RISERS = {("Y0", 0): (1, -15), ("Y0", 1): (1, -11), ("Y1", 0): (1, -7), ("Y1", 1): (1, -3),
-          ("Y2", 0): (1, 1), ("Y2", 1): (5, -14), ("Y3", 0): (5, -10), ("Y3", 1): (5, -6)}
+RISERS = {(f"Y{2 * i + j}", v): ((1, 5)[i], -19 + 8 * j + 4 * v)
+          for i in (0, 1) for j in (0, 1) for v in (0, 1)}
 RENEW = -5      # z of the repeater in the lines S
 
 
