@@ -13,31 +13,31 @@ immediate then passes two more gates (north edge, 4 columns per bit).
 """
 from rsc.blocks import run_wire
 
-SOUTH = 23                       # row of the south ports
+SOUTH = 29                       # row of the south ports
 TRUE_ROW = {"I14": 6, "I13": 10, "I12": 14, "I15": 18}   # the inverted literal is 2 rows south
 I0_ROW, I1_ROW = 4, 6            # I1 uses the west end of a row that is I14 in the east
-FEED = {"I12": 26, "I14": 28, "I13": 30, "I15": 32}      # x of the opcode ports
-ZONE = {"I12": 28, "I14": 28, "I13": 30, "I15": 30}      # x where a literal row is fed
-IMMEDIATE = {3: 2, 2: 6, 1: 10, 0: 14, 4: 18, 5: 34, 6: 38, 7: 42}   # x of I<b>, D<b> is at + 2
-LDI_FEED = 24
+FEED = {"I12": 28, "I14": 30, "I13": 32, "I15": 34}      # x of the opcode ports
+ZONE = {"I12": 30, "I14": 30, "I13": 32, "I15": 32}      # x where a literal row is fed
+IMMEDIATE = {3: 4, 2: 8, 1: 12, 0: 16, 4: 20, 5: 36, 6: 40, 7: 44}   # x of I<b>, D<b> is at + 2
+LDI_FEED = 26
 # x: (product, {input: value}); I8 and the keys join at the edges
 PRODUCTS = {
-    18: ("IN", {"I15": 1, "I14": 0, "I13": 0, "I12": 0, "I0": 1}),
-    20: ("SET", {"I15": 1, "I14": 0, "I13": 1, "I12": 0, "I0": 1}),
-    22: ("CLR", {"I15": 1, "I14": 0, "I13": 1, "I12": 0, "I1": 1}),
-    24: ("JK", {"I15": 1, "I14": 0, "I13": 1, "I12": 1}),          # and I8
-    26: ("HALT", {"I15": 1, "I14": 1, "I13": 1, "I12": 0}),
-    32: ("LOAD_OR_PIX", {"I15": 1, "I14": 0, "I12": 0}),
-    34: ("LDI", {"I15": 0, "I14": 1, "I13": 1, "I12": 1}),
-    36: ("SHR", {"I15": 0, "I14": 1, "I13": 1, "I12": 0}),
-    38: ("XOR", {"I15": 0, "I14": 1, "I13": 0, "I12": 1}),
-    40: ("OR", {"I15": 0, "I14": 1, "I13": 0, "I12": 0}),
-    42: ("AND", {"I15": 0, "I14": 0, "I13": 1, "I12": 1}),
-    44: ("SUB", {"I15": 0, "I14": 0, "I13": 1, "I12": 0}),
-    46: ("CE", {"I15": 0, "I14": 0, "I13": 0, "I12": 1}),
-    48: ("PIX", {"I15": 1, "I14": 0, "I13": 1, "I12": 0}),
-    50: ("MWE", {"I15": 1, "I14": 0, "I13": 0, "I12": 1}),
-    52: ("MRE", {"I15": 1, "I14": 0, "I13": 0, "I12": 0, "I0": 0}),
+    20: ("IN", {"I15": 1, "I14": 0, "I13": 0, "I12": 0, "I0": 1}),
+    22: ("SET", {"I15": 1, "I14": 0, "I13": 1, "I12": 0, "I0": 1}),
+    24: ("CLR", {"I15": 1, "I14": 0, "I13": 1, "I12": 0, "I1": 1}),
+    26: ("JK", {"I15": 1, "I14": 0, "I13": 1, "I12": 1}),          # and I8
+    28: ("HALT", {"I15": 1, "I14": 1, "I13": 1, "I12": 0}),
+    34: ("LOAD_OR_PIX", {"I15": 1, "I14": 0, "I12": 0}),
+    36: ("LDI", {"I15": 0, "I14": 1, "I13": 1, "I12": 1}),
+    38: ("SHR", {"I15": 0, "I14": 1, "I13": 1, "I12": 0}),
+    40: ("XOR", {"I15": 0, "I14": 1, "I13": 0, "I12": 1}),
+    42: ("OR", {"I15": 0, "I14": 1, "I13": 0, "I12": 0}),
+    44: ("AND", {"I15": 0, "I14": 0, "I13": 1, "I12": 1}),
+    46: ("SUB", {"I15": 0, "I14": 0, "I13": 1, "I12": 0}),
+    48: ("CE", {"I15": 0, "I14": 0, "I13": 0, "I12": 1}),
+    50: ("PIX", {"I15": 1, "I14": 0, "I13": 1, "I12": 0}),
+    52: ("MWE", {"I15": 1, "I14": 0, "I13": 0, "I12": 1}),
+    54: ("MRE", {"I15": 1, "I14": 0, "I13": 0, "I12": 0, "I0": 0}),
 }
 COLUMN = {name: x for x, (name, _) in PRODUCTS.items()}
 DIRECT = ("SET", "CLR", "HALT", "SHR", "XOR", "OR", "AND", "SUB", "CE", "PIX", "MWE", "MRE")
@@ -178,13 +178,13 @@ def outputs(g):
     wire([(x, 1, z) for x in range(min(fe), max(fe) + 1)])
     g.repeater((min(fe) - 1, 1, z), "west", block=OUTPUT)
     wire([(x, 1, z) for x in range(min(rwe) - 1, max(rwe) + 1)])
-    wire([(min(rwe) - 1, 1, k) for k in range(z + 1, SOUTH)])
+    wire([(min(rwe) - 1, 1, k) for k in range(z + 1, SOUTH)], "south", 11)
     # FE north, past the immediate gates
     x = COLUMN["AND"]
     run_wire(g, [(x, 1, k) for k in range(z - 1, 5, -1)], "north", 7, block=OUTPUT,
              keep_dust=[(x, 1, 6)])
-    wire([(k, 1, 6) for k in range(x + 1, 47)])
-    wire([(46, 1, k) for k in range(1, 6)])
+    wire([(k, 1, 6) for k in range(x + 1, 49)])
+    wire([(48, 1, k) for k in range(1, 6)])
     # ADD <- LONG
     z = ADD_ROW
     long = [tap(n, -1, z) for n in ("PIX", "MWE", "MRE")]
@@ -192,15 +192,15 @@ def outputs(g):
     wire([(k, 1, z) for k in range(min(long), max(long) + 2)])
     g.repeater((min(long) - 1, 1, z), "west", block=OUTPUT)
     wire([(add, 1, k) for k in range(z, 7, -1)])
-    wire([(k, 1, 8) for k in range(add + 1, 51)])
-    run_wire(g, [(50, 1, k) for k in range(7, 0, -1)], "north", 7, block=OUTPUT,
-             keep_dust=[(50, 1, 2), (50, 1, 1)])
-    wire([(52, 1, k) for k in range(1, z)])
+    wire([(k, 1, 8) for k in range(add + 1, 53)])
+    run_wire(g, [(52, 1, k) for k in range(7, 0, -1)], "north", 7, block=OUTPUT,
+             keep_dust=[(52, 1, 2), (52, 1, 1)])
+    wire([(54, 1, k) for k in range(1, z)])
     # SHORT = NOT (FE or ADD)
-    g.dust((47, 1, 2), OUTPUT)
     g.dust((49, 1, 2), OUTPUT)
-    g.solid((48, 1, 2), OUTPUT)
-    g.wall_torch((48, 1, 1), "north")
+    g.dust((51, 1, 2), OUTPUT)
+    g.solid((50, 1, 2), OUTPUT)
+    g.wall_torch((50, 1, 1), "north")
 
 
 def immediate(g):
@@ -234,7 +234,7 @@ def immediate(g):
 
 def ports():
     north_in = {**FEED, "I8": COLUMN["JK"], **{f"I{b}": x for b, x in IMMEDIATE.items()}}
-    north_out = {"FE": 46, "SHORT": 48, "ADD": 50, "LONG": 52,
+    north_out = {"FE": 48, "SHORT": 50, "ADD": 52, "LONG": 54,
                  **{f"D{b}": x + 2 for b, x in IMMEDIATE.items()}}
     south_out = {n: COLUMN[n] for n in DIRECT} | {"RWE": COLUMN["LOAD_OR_PIX"]}
     inputs = {n: ((x, 1, 0), "south") for n, x in north_in.items()}
