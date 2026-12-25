@@ -10,15 +10,17 @@ def check_interface(name, grid, inputs, outputs):
     assert set(inputs) == set(m.ins) and set(outputs) == set(m.outs)
     lo, hi = grid.bounds()
     assert min(lo) >= 0 and all(h < s for h, s in zip(hi, m.size)), (lo, hi, m.size)
-    faces = {"north": lo[2], "south": hi[2]}
+    # face: (axis of the travel, coordinate of the outer row, inward direction)
+    faces = {"north": (2, lo[2], "south"), "south": (2, hi[2], "north"),
+             "west": (0, lo[0], "east"), "east": (0, hi[0], "west")}
     seen = {}
     for port, (cell, travel) in {**inputs, **outputs}.items():
         kind, props = grid.cells[cell]
         assert kind == "repeater" and props["delay"] == "1", port
-        assert cell[1] == 1 and cell[0] % 2 == 0, f"{port} must sit at y = 1 on an even x"
-        assert travel in ("north", "south"), f"{port} must be on the north or south face"
-        inward = "south" if cell[2] == faces["north"] else "north"
-        assert cell[2] in faces.values(), f"{port} is not on a face"
+        axis, row, _ = faces[travel]
+        inward = next((i for a, r, i in faces.values() if a == axis and cell[a] == r), None)
+        assert inward, f"{port} is not on the face it points to or from"
+        assert cell[1] == 1 and cell[2 - axis] % 2 == 0, f"{port} must sit at y = 1 on an even column"
         assert (travel == inward) == (port in inputs), f"{port} points the wrong way"
         assert cell not in seen, f"{port} and {seen[cell]} share a cell"
         seen[cell] = port
