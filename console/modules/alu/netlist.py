@@ -33,16 +33,18 @@ SLICE = {
     "Tnb": Part("torch", "b", None, ("nb",)),
     "C1": Part("comparator", "K1", "nb", ("r@5",)),          # rear AND NOT side
     "C2": Part("comparator", "K2", "b", ("r@5",)),
-    "C3": Part("comparator", "K2", "nb", ("e@6",)),
-    "C4": Part("comparator", "K3", "b", ("e@6",)),
+    "C3": Part("comparator", "K2", "nb", ("q@3",)),
+    "C4": Part("comparator", "K3", "b", ("q@3",)),
+    "Rq": Part("repeater", "q", None, ("e",)),
     "Ra": Part("repeater", "a", None, ("e",)),
-    "Cd": Part("comparator", "a@3", "r", ("d",), True),
+    "Cd": Part("comparator", "a", "r", ("d",), True),
     "Tk": Part("torch", "e", None, ("N:1", "nu")),
     "Rd": Part("repeater", "d", None, ("nu",)),
-    "Cc": Part("comparator", "N@5", "d@1", ("N:1",)),
+    "Cc": Part("comparator", "N@7", "d", ("N:1",), True),
     "Tar": Part("torch", "AR", None, ("N:1",)),
-    "X1": Part("comparator", "N", "nu", ("s@4",)),
-    "X2": Part("comparator", "nu", "N", ("s",), True),
+    "Rn": Part("repeater", "N", None, ("n",)),
+    "X1": Part("comparator", "n@4", "nu@4", ("s@4",)),     # a rest of up to 4 left by unequal
+    "X2": Part("comparator", "nu@4", "n@4", ("s@4",)),     # levels dies on the way to D
     "Tne": Part("torch", "e", None, ("ne",)),              # e = a during SHR
     "Toff": Part("torch", "EN", None, ("off",)),
     "Gate": Part("comparator", "s", "off@0", ("o@5",)),

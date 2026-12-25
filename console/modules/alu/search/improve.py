@@ -1,4 +1,4 @@
-"""Repeated annealing: python improve.py PLACE SPEC OUT MINUTES [WORKERS [START ...]]
+"""Repeated annealing: python improve.py PLACE SPEC OUT MINUTES [WORKERS SECONDS [START ...]]
 
 Each round starts from one of the three best layouts so far and stays warm enough to change a
 few parts. PLACE is the compiled place.cpp. OUT gets the best layout whenever it improves.
@@ -17,7 +17,8 @@ def cost(text):
             float(lines[0].split()[1])) if lines else (99, 1e9)
 
 
-def main(place, spec, out, minutes, workers=4, *start, seconds=40):
+def main(place, spec, out, minutes, workers=4, seconds=90, *start):
+    seconds = int(seconds)
     out, end = Path(out), time.time() + 60 * float(minutes)
     pool = [((99, 1e9), Path(p).read_text()) for p in start]   # their cost may be for another SPEC
     work = Path(out.parent, out.name + ".tmp")
@@ -27,7 +28,7 @@ def main(place, spec, out, minutes, workers=4, *start, seconds=40):
         base = random.choice(pool[:3])[1] if pool else ""
         begin = work / f"{n}.txt"
         begin.write_text(base)
-        hot = random.choice([2.5, 4, 6, 9]) if base else 12
+        hot = random.choice([3, 5, 8, 11]) if base else 12
         args = [place, spec, str(random.randrange(10**6)), str(seconds), str(hot)] + [str(begin)] * bool(base)
         text = subprocess.run(args, capture_output=True, text=True, check=True).stdout
         begin.unlink()
