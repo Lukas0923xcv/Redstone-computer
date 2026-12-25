@@ -1,5 +1,5 @@
 pytest -n 4 -rA tests/test_console_control.py
-======================== 86 passed in 143.46s (0:02:23) ========================
+======================== 86 passed in 162.35s (0:02:42) ========================
 PASSED tests/test_console_control.py::test_a_missing_part_is_noticed[0]
 PASSED tests/test_console_control.py::test_a_missing_part_is_noticed[1]
 PASSED tests/test_console_control.py::test_a_missing_part_is_noticed[2]
@@ -94,5 +94,5 @@ Measured delays:
    0 of   -  P2 -> I hold
   11 of   -  I -> P2
    0 of   -  KEY -> P2
-I to each output: ADD 8, SUB 7, AND 6, OR 6, XOR 6, SHR 6, CE 7, FE 8, RWE 9, MRE 7, MWE 6, PIX 7, SET 6, CLR 6, HALT 6, SHORT 9, LONG 7, KP 0, KI0 0, KI1 0, D0 9, D1 9, D2 9, D3 9, D4 8, D5 7, D6 8, D7 8
-block changes per instruction, MOVE and BN loop: 1472 random words and keys: 1476
+I to each output: ADD 8, SUB 7, AND 6, OR 6, XOR 6, SHR 8, CE 7, FE 8, RWE 9, MRE 7, MWE 6, PIX 7, SET 6, CLR 6, HALT 6, SHORT 9, LONG 7, KP 0, KI0 0, KI1 0, D0 9, D1 9, D2 9, D3 9, D4 8, D5 7, D6 8, D7 8
+block changes per instruction, MOVE and BN loop: 1488 random words and keys: 1488
