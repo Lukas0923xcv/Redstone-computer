@@ -58,9 +58,28 @@ def test_expected_table_agrees_with_the_instruction_set():
         assert out["LONG"] == (name in isa.PIXEL + ("LD", "ST"))
         assert out["SHORT"] == (name not in isa.FLAGS + ("LD", "ST"))
         assert out["CE"] == (name == "ADD") and list(out) == OUTPUTS
-        assert out["ADD"] == (name in isa.PIXEL + ("ADD",))
+        idle = ("JMP", "JK", "HLT", "BN")                      # nobody uses D then
+        assert out["ADD"] == (name in isa.PIXEL + idle + ("ADD",))
         assert out["SHR"] == (name in ("SHR", "LD", "ST"))     # address = ra >> 1, free of rb
-        assert sum(out[n] for n in arch.OPS) == (name in isa.FLAGS + ("LD", "ST"))
+        assert sum(out[n] for n in arch.OPS) == (name in isa.FLAGS + idle + ("LD", "ST"))
+
+
+@ENGINES
+def test_add_is_steady_in_the_ball_loop(redpiler):
+    """ADD never dips between a pixel instruction, a jump and BN, so D and W stay quiet. The
+    opcode bits arrive one after the other here, in either order."""
+    words = [isa.encode("MOVE", 1, 2, 3), isa.encode("BN", 5), isa.encode("MOVE", 3, 1, 2),
+             isa.encode("JK", 0), isa.encode("TEST", 1, 2), isa.encode("JMP", 9)]
+    with Bench(*build(), redpiler=redpiler) as bench:
+        bench.run([bits(words[0])])
+        for order in (1, -1):
+            for word in words[1:] + words[:1]:
+                for n, v in list(bits(word).items())[::order]:
+                    if bench.state[n] != v:
+                        bench.state[n] = v
+                        bench.sim.use(bench.levers[n])
+                        assert all(bench.sim.trace(3, [bench.outputs["ADD"]])[0])
+                assert all(bench.sim.trace(20, [bench.outputs["ADD"]])[0])
 
 
 @ENGINES

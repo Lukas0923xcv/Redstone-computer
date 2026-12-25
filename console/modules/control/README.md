@@ -1,6 +1,6 @@
 # Control: instruction decoder and player keys
 
-`control.schem` is the module at rest with no key pending. Its box is 56 x 6 x 30 (x, y, z), 3,033 blocks; the limit is 56 x 20 x 40. The interface is unchanged.
+`control.schem` is the module at rest with no key pending. Its box is 56 x 6 x 30 (x, y, z), 3,080 blocks; the limit is 56 x 20 x 40. The interface is unchanged.
 
 ```shell
 python -m console.modules.control.generate    # writes control.schem
@@ -21,9 +21,9 @@ The east holds an AND plane with one column per control signal, the west one lan
 
 The worst delay from I is 9 rt for RWE, SHORT and D0 to D3, 8 rt for ADD, SHR, FE, D4, D6 and D7, and 6 or 7 rt for the rest. The last three rows are the smallest values, not below 0, at which a random program still runs without a mistake. I may change together with the rising edge of P2 because the old value takes longer to leave the decoder than P2 takes to close the window of the key latches.
 
-Block changes per instruction: 1,488 in a loop of MOVE and BN, and as many for random words with random key presses.
+Block changes per instruction: 1,464 in a loop of MOVE and BN, 1,553 for random words with random key presses.
 
-SHR is 1 for SHR, LD and ST: the address of LD and ST is ra shifted right by one, which leaves rb out of it. ADD is 1 for ADD and the four pixel instructions.
+SHR is 1 for SHR, LD and ST: the address of LD and ST is ra shifted right by one, which leaves rb out of it. ADD is 1 for ADD, the four pixel instructions, JMP, JK, HLT and BN. The last four do not use D. With ADD = I15 AND I13 for all but the ADD instruction itself, it stays 1 without a dip while MOVE and BN alternate.
 
 For the integration:
 

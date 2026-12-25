@@ -29,9 +29,10 @@ ALWAYS = {                                               # controls that are 1, 
     "LDI": "RWE SHORT", "LD": "SHR MRE RWE LONG", "IN": "RWE SHORT", "ST": "SHR MWE LONG",
     "TEST": "ADD FE RWE PIX LONG", "PLOT": "ADD FE RWE PIX SET LONG",
     "ERASE": "ADD FE RWE PIX CLR LONG", "MOVE": "ADD FE RWE PIX SET CLR LONG",
-    "HLT": "SHORT HALT", "ADD": "ADD CE FE RWE",
+    "HLT": "ADD SHORT HALT", "ADD": "ADD CE FE RWE",
     **{n: f"{n} FE RWE" for n in ("SUB", "AND", "OR", "XOR", "SHR")},
-    **dict.fromkeys(("NOP", "JMP", "JK", "BZ", "BC", "BN"), "SHORT")}
+    **dict.fromkeys(("NOP", "BZ", "BC"), "SHORT"),
+    **dict.fromkeys(("JMP", "JK", "BN"), "ADD SHORT")}   # D is free there, see README.md
 
 
 def lowest(pending):

@@ -28,7 +28,7 @@ PRODUCTS = {
     26: ("JK", {"I15": 1, "I14": 0, "I13": 1, "I12": 1}),          # and I8
     28: ("HALT", {"I15": 1, "I14": 1, "I13": 1, "I12": 0}),
     34: ("LOAD_OR_PIX", {"I15": 1, "I14": 0, "I12": 0}),
-    36: ("LDI", {"I15": 0, "I12": 1}),     # only for RWE, which the other three have on anyway
+    36: ("ADD_ON", {"I15": 1, "I13": 1}),  # pixels, jumps, HLT, BN: steady while MOVE and BN alternate
     38: ("SHR", {"I15": 0, "I14": 1, "I13": 1, "I12": 0}),
     40: ("XOR", {"I15": 0, "I14": 1, "I13": 0, "I12": 1}),
     42: ("OR", {"I15": 0, "I14": 1, "I13": 0, "I12": 0}),
@@ -41,7 +41,7 @@ PRODUCTS = {
 }
 COLUMN = {name: x for x, (name, _) in PRODUCTS.items()}
 DIRECT = ("SET", "CLR", "HALT", "SHR", "XOR", "OR", "AND", "SUB", "CE", "PIX", "MWE", "MRE")
-FE_ROW, LONG_ROW, ADD_ROW, SHR_ROW = 15, 10, 12, 17
+FE_ROW, LONG_ROW, CE_ROW, ADD_ON_ROW, SHR_ROW = 15, 10, 10, 12, 17
 LITERAL, PRODUCT, OUTPUT, IMM = ("light_blue_concrete", "yellow_concrete", "lime_concrete",
                                  "orange_concrete")
 
@@ -175,26 +175,33 @@ def outputs(g):
     # RWE <- FE, both in one row; the repeater keeps RWE out of FE.
     z = FE_ROW
     fe = [tap(n, 1, z) for n in ("SHR", "XOR", "OR", "AND", "SUB", "CE", "PIX")]
-    rwe = [tap(n, 1, z) for n in ("LOAD_OR_PIX", "LDI")]
+    rwe = [tap(n, 1, z) for n in ("LOAD_OR_PIX",)]
     wire([(x, 1, z) for x in range(min(fe), max(fe) + 1)])
     g.repeater((min(fe) - 1, 1, z), "west", block=OUTPUT)
-    wire([(x, 1, z) for x in range(min(rwe) - 1, max(rwe) + 1)])
-    wire([(min(rwe) - 1, 1, k) for k in range(z + 1, SOUTH)], "south", 11)
+    wire([(x, 1, z) for x in range(min(rwe) - 1, min(fe) - 1)])
+    wire([(min(rwe) - 1, 1, k) for k in range(z + 1, SOUTH)], "south", 6)
     # FE north, past the immediate gates
-    x = COLUMN["AND"]
-    run_wire(g, [(x, 1, k) for k in range(z - 1, 5, -1)], "north", 7, block=OUTPUT,
-             keep_dust=[(x, 1, 6)])
-    wire([(k, 1, 6) for k in range(x + 1, 49)])
-    wire([(48, 1, k) for k in range(1, 6)])
+    run_wire(g, [(45, 1, k) for k in range(z - 1, 8, -1)], "north", 8, final=12, block=OUTPUT)
+    wire([(45, 2, 8), (45, 3, 7), (45, 2, 6)])    # over the line of ADD_ON
+    wire([(k, 1, 5) for k in range(45, 49)])
+    wire([(48, 1, k) for k in range(1, 5)])
+    # RWE <- LDI, from the enable line of the immediate gates
+    wire([(36, 3, 5), (36, 2, 6), (36, 1, 7)])
+    g.repeater((36, 1, 8), "south", block=OUTPUT)
+    wire([(36, 1, 9), (36, 1, 10), *((35, 1, k) for k in range(10, z))])
     # LONG
     z = LONG_ROW
     long = [tap(n, -1, z) for n in ("PIX", "MWE", "MRE")]
     wire([(k, 1, z) for k in range(min(long), max(long) + 2)])
     wire([(54, 1, k) for k in range(1, z)])
-    # ADD, around the end of LONG
-    add = tap("CE", -1, ADD_ROW)
-    wire([(k, 1, ADD_ROW) for k in range(add, tap("PIX", -1, ADD_ROW) + 1)])
-    wire([(add, 1, k) for k in range(ADD_ROW - 1, 7, -1)])
+    # ADD <- CE and ADD_ON, around the end of LONG
+    add = tap("CE", -1, CE_ROW)
+    wire([(add, 1, k) for k in range(CE_ROW, 6, -1)])
+    first = tap("ADD_ON", 1, ADD_ON_ROW)
+    wire([(k, 1, ADD_ON_ROW) for k in range(first, 44)])
+    wire([(43, 1, k) for k in (11, 10, 8, 7)])
+    g.repeater((43, 1, 9), "north", block=OUTPUT)
+    wire([(k, 1, 7) for k in range(44, add)])
     wire([(k, 1, 8) for k in range(add + 1, 53)])
     run_wire(g, [(52, 1, k) for k in range(7, 0, -1)], "north", 3, block=OUTPUT,
              keep_dust=[(52, 1, 1)])
@@ -229,7 +236,7 @@ def immediate(g):
         else:
             g.dust((x, 3, 4), IMM)
     run_wire(g, [(x, 3, 4) for x in range(LDI_FEED + 1, max(gates) + 1)], "east", 14,
-             keep_dust=[(x, 3, 4) for x in gates], block=IMM)
+             keep_dust=[(x, 3, 4) for x in (*gates, 36)], block=IMM)
     for x in IMMEDIATE.values():
         g.solid((x, 1, 1), IMM)
         g.wall_torch((x, 1, 2), "south")
