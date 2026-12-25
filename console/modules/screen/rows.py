@@ -10,7 +10,7 @@ S_PLANE = 5
 # (bit, v): x and z of the riser that is 1 when the bit is v
 RISERS = {(f"Y{2 * i + j}", v): ((1, 5)[i], -19 + 8 * j + 4 * v)
           for i in (0, 1) for j in (0, 1) for v in (0, 1)}
-RENEW = -5      # z of the repeater in the lines S
+RENEW = -4      # z of the repeater in the lines S
 
 
 def build(g, a):
@@ -28,9 +28,8 @@ def build(g, a):
         for (bit, v), (x, z) in RISERS.items():
             if row >> int(bit[1]) & 1 != v:
                 g.repeater((2 if x == 1 else 4, y, z), "east" if x == 1 else "west")
-        g.repeater((4, y, S_PLANE), "east")
-        g.dust((5, y, S_PLANE))
-        g.dust((6, y, S_PLANE))
+        for x in (4, 5, 6):
+            g.dust((x, y, S_PLANE))
     for (bit, v), (x, z) in RISERS.items():
         rows = [r for r in range(16) if r >> int(bit[1]) & 1 != v]
         way = "north" if x == 5 and z > S_PLANE else "south"

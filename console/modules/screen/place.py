@@ -20,8 +20,8 @@ from . import control
 SIZE = (56, 48, control.BACK + 15)
 AREA = ((3, 52), (4, 44), (3, control.BACK - 5))      # where the centre of a gate may be
 # How much one block of wire counts. The rest is 1.
-WEIGHT = {"SPn": 4, "SBn": 4, "IDLEn": 4, "PIX": 3, "MRE": 3, "MWE": 2, "HOR": 5, "HORn": 5,
-          "HITa": 4, "INHa": 4, "HITq": 5, "INHq": 5, "STR": 4, "P2": 3, "P2n": 3, "MREn": 3,
+WEIGHT = {"SPn": 4, "SBn": 4, "IDLEn": 4, "PIX": 3, "MRE": 3, "MWE": 2, 
+          "HITq": 5, "INHq": 5, "STR": 4, "P2": 3, "P2n": 3, "MREn": 3,
           "PIXn": 2, "SOn": 2, "OLD": 2, "P1": 2, "P1n": 2, "CAP": 2, "LOCKA": 2, "WEn": 2,
           "SETn": 2, "MOVEn": 2, "CLRn": 2, "KILL": 2, "GO": 2, "STR2": 2, "HOLD": 2}
 
@@ -181,7 +181,7 @@ def constraints(g, nets):
     return out, index
 
 
-def route(places, rounds=50):
+def route(places, rounds=40):
     g, _, _, nets = control.assemble(places, None)
     lines, index = constraints(g, nets)
     lines = [f"{SIZE[0]} {SIZE[1]} {SIZE[2]} {rounds}"] + lines

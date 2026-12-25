@@ -25,7 +25,7 @@ HIT_X = 54
 H_LANDING = (19, 20)        # x where the data lines run level on their way down, for repeaters
 H_Y = 18                    # level at which the data lines begin their way down
 READ_Z = BACK - 2
-M_TAPS = (38, 40, 42, 44, 46, 48, 52, 50)   # x where each read line is tapped for M
+M_TAPS = (38, 40, 42, 44, 48, 50, 52, 46)   # x where each read line is tapped for M
 TURN = ["east", "south", "west", "north"]
 
 
@@ -36,11 +36,11 @@ def slot_x(bit):
 PORTS = {f"W{j}": (slot_x(j), 0) for j in range(8)}
 PORTS |= {f"A{j}": (slot_x(j) + 2, 0) for j in range(8)}
 PORTS |= {f"M{k}": (M_X + 2 * k, 0) for k in range(8)}
-PORTS |= {"SET": (0, 4), "CLR": (0, 6), "MWE": (0, 8), "MRE": (0, 10), "PIX": (0, 12),
+PORTS |= {"SET": (0, 4), "CLR": (0, 6), "B2": (0, 8), "B3": (0, 10), "B4": (0, 12),
           "P1": (0, 14), "P2": (0, 16), "RST": (0, 18), "B7": (0, 20),
           "B0": (2, 0), "B1": (4, 0),
-          "B2": (55, 2), "B3": (55, 8), "B4": (55, 10), "INH": (55, 12), "HIT": (55, 14),
-          "B5": (55, 16), "B6": (55, 18)}
+          "MRE": (55, 16), "PIX": (55, 8), "HIT": (55, 10), "INH": (55, 12), "MWE": (55, 14),
+          "B5": (55, 2), "B6": (55, 18)}
 OUTPUTS = [f"M{k}" for k in range(8)] + ["HIT", "INH"]
 
 # name: (kind, inputs of the block, inputs that join the output through a repeater)
@@ -64,12 +64,8 @@ GATES = {
     "STR": ("nor", ["P2n", "WEn"], ["STR2", "RST"]),
     "CAP": ("nor", ["P1n", "MOVEn"], []),
     "LOCKA": ("nor", ["CAP"], []),
-    "GO": ("nor", ["P2n", "HOR", "MOVEn"], []),    # a free MOVE commits
-    "HORn": ("nor", ["HOR"], []),
-    "HITa": ("nor", ["HORn", "PIXn"], []),
-    "INHa": ("nor", ["HORn", "MOVEn"], []),
-    "HIT": ("latch", ["HITa", "HOLD"], []),
-    "INH": ("latch", ["INHa", "HOLD"], []),
+    "GO": ("nor", ["P2n", "HITq", "MOVEn"], []),   # a free MOVE commits
+    "INH": ("minus", ["HITq", "MOVEn"], []),
     "HOLD": ("chain", ["P2"], [4, (0, 3), None]),
     "OLD": ("chain", ["GO"], [12, (4, 11), 7]),   # second output STR2
     "DATA": ("data", [f"B{k}" for k in range(8)] + ["MWEgn", "SETg"], []),
@@ -137,16 +133,16 @@ class Part:
         self.put("dust", (len(self.extra) + 1, 0, 0))
         self.starts[self.name] = ((len(self.extra) + 1, 0, 0), 15)
 
-    def make_latch(self):
-        """The input, held while the second input is 1."""
+    def make_minus(self):
+        """The first input, unless the second is 1."""
         self.put("dust", (-1, 0, 0))
         self.goals.append((self.ins[0], (-1, 0, 0), 1))
-        self.put("repeater", (0, 0, 0), "east")
+        self.put("comparator", (0, 0, 0), "east")
         self.put("repeater", (0, 0, 1), "north")
         self.put("dust", (0, 0, 2))
         self.goals.append((self.ins[1], (0, 0, 2), 1))
         self.put("dust", (1, 0, 0))
-        self.starts[self.name + "q"] = ((1, 0, 0), 15)
+        self.starts[self.name + "q"] = ((1, 0, 0), 1)
 
     def make_chain(self):
         """A pulse passes along a row of repeaters of 4 rt. Taps first..last join to one long
@@ -252,17 +248,16 @@ def fixed(g, address, data, strobe, rows):
 def switch(g, nets):
     """One staircase per address line collects up to four gates, one above the other:
     level 1 W as a pixel number, 3 W as a byte number, 5 the latched A, 7 no address at all."""
-    west, east = SWITCH_X - 2, SWITCH_X + 31
+    west, east = SWITCH_X, SWITCH_X + 31
     for y, z, name in ((2, SELECT_Z, "SPn"), (4, SELECT_Z, "SBn"), (6, SELECT_Z, "SOn"),
                        (7, LOCK_Z, "LOCKA")):
         row = [(x, y, z) for x in range(west, east + 2 - east % 2)]
-        way = "west" if name in ("SOn", "LOCKA") else "east"    # the slow ones from the other end
-        row = row[::-1] if way == "west" else row
-        run_wire(g, row, way, 13, keep_dust=[c for c in row if c[0] % 2 == 0])
+        row.reverse()       # from the east, so that the lines with the longest way start first
+        run_wire(g, row, "west", 13, keep_dust=[c for c in row if c[0] % 2 == 0])
         nets.goal(name, row[0], 13)
-    run_wire(g, [(x, 8, SELECT_Z) for x in range(west, slot_x(7) + 3)], "east", 13,
-             keep_dust=[(x, 8, SELECT_Z) for x in range(west, east + 1) if x % 2 == 0])
-    nets.goal("IDLEn", (west, 8, SELECT_Z), 13)
+    row = [(x, 8, SELECT_Z) for x in range(slot_x(7) + 2, slot_x(3) - 1, -1)]
+    run_wire(g, row, "west", 13, keep_dust=[c for c in row if c[0] % 2 == 0])
+    nets.goal("IDLEn", row[0], 13)
     for s, bit in enumerate(SLOTS):
         x = SWITCH_X + 4 * s
         for z in range(1, 11):
@@ -336,14 +331,27 @@ def m_gates(g, nets):
 
 
 def hit_riser(g, nets):
+    """HIT: any read line, unless PIX = 0, held while HOLD = 1."""
     z = READ_Z - 2
     for y in range(1, 16):
         g.dust((HIT_X, y, z - 1 + y % 2), "glass")
         if y % 2:
             g.repeater((HIT_X, y, z + 1), "north")
-    g.repeater((HIT_X - 1, 15, z), "west")
-    g.dust((HIT_X - 2, 15, z))
-    nets.start("HOR", (HIT_X - 2, 15, z))
+    g.comparator((HIT_X - 1, 15, z), "west")
+    # Two repeaters each for PIXn and HOLD, to leave the output some room.
+    for v in (z - 1, z - 2):
+        g.repeater((HIT_X - 1, 15, v), "south")
+    g.dust((HIT_X - 1, 15, z - 3))
+    nets.goal("PIXn", (HIT_X - 1, 15, z - 3))
+    x = HIT_X - 2
+    g.dust((x, 15, z))
+    g.repeater((x, 15, z - 1), "north")
+    for v in (x - 1, x - 2):
+        g.repeater((v, 15, z - 1), "east")
+    g.dust((x - 3, 15, z - 1))
+    nets.goal("HOLD", (x - 3, 15, z - 1))
+    g.dust((x, 15, z - 2))
+    nets.start("HITq", (x, 15, z - 2))
 
 
 def lay(g, path, level):

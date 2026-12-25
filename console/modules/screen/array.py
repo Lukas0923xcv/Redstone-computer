@@ -56,7 +56,7 @@ class Array:
         g, y = self.g, self.y(row)
         x0, x1, x2 = (self.x(col, k) for k in range(3))
         for x in (x0, x1, x2):
-            if x == x0 and col % 5 == 4:
+            if x == x0 and col % 5 == 1:    # S arrives with level 3
                 g.repeater((x, y + 1, 5), "east")
             else:
                 g.dust((x, y + 1, 5))

@@ -27,7 +27,7 @@ class Model:
                 self.pix[w >> 1 & 15][8 * (w & 1) + k] = b >> k & 1
         elif op == "PLOT" or op == "MOVE" and not out[1]:
             self.pix[w >> 4][w & 15] = 1
-            if op == "MOVE" and a != w:
+            if op == "MOVE":        # also when both are the same pixel, as in console/emulator.py
                 self.pix[a >> 4][a & 15] = 0
         elif op == "ERASE":
             self.pix[w >> 4][w & 15] = 0
@@ -89,21 +89,31 @@ class Screen:
         flat = [int(s == {True}) for s in each]
         return [flat[i:i + 16] for i in range(0, 256, 16)]
 
-    def run(self, op, w, a=0, b=0, setup=200, hold=200, gap=200, junk=None):
-        """One instruction; returns the outputs right before P2. junk: (w, a, b) put on the buses
-        when they no longer have to hold."""
-        self.controls(op)
-        self.set(W=w, A=a, B=b)
-        self.sim.tick(setup - PULSE - 5)
+    def run(self, op, w, a=0, b=0, setup=60, hold=20, release=20, gap=70, junk=(0, 0, 0)):
+        """One instruction as the computer runs it; returns the outputs right before P2.
+
+        setup    from W, B and the controls to P2 (only MOVE needs its controls and A earlier, at P1)
+        hold     from the end of P2 to the change of all inputs
+        release  from the end of P1 to the change of A
+        gap      from P2 to the end of this call, where the next instruction begins
+        junk     (w, a, b) on the buses when they need not hold
+        """
+        early = op == "MOVE"
+        if early:
+            self.controls(op)
+        self.set(A=a)
+        self.sim.tick(12)
         self.pulse("P1")
-        self.sim.tick(5)
-        if junk:
-            self.set(A=junk[1])
+        self.sim.tick(release)
+        self.set(A=junk[1])
+        if not early:
+            self.controls(op)
+        self.set(W=w, B=b)
+        self.sim.tick(setup)
         out = self.outputs()
         self.pulse("P2")
         self.sim.tick(hold)
         self.controls("NOP")
-        if junk:
-            self.set(W=junk[0], B=junk[2])
-        self.sim.tick(gap)
+        self.set(W=junk[0], B=junk[2])
+        self.sim.tick(gap - PULSE - hold)
         return out
