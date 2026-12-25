@@ -156,7 +156,11 @@ def constraints(w, D=measured):
     gap12, gap12l = spacing(p12), spacing(p12_long | p12)
     gap23 = spacing(p23)
 
+    second_write = p2["screen"] + D("screen", "P2", "old pixel cleared") - gap23
     short = {
+        "second write of a MOVE before the next P1, from P2": second_write - p1["screen"],
+        "second write of a MOVE before W moves, from P2": second_write - p1["regfile"] - FASTEST
+            - w.bus("regfile", "screen", b("W", B8), min),
         "HALT, SHORT, LONG at the phase gate": dec + w.bus("control", "clock", ["HALT", "SHORT", "LONG"])
             + D("clock", "HALT, SHORT, LONG", "phase gate"),
         "immediate or keys into the W latch": dec + w.bus("control", "regfile", b("D", B8)) + into_w,
@@ -199,9 +203,6 @@ def constraints(w, D=measured):
             + D("alu", "HIT, FE", "flag latch") - p2["alu"] - gap12,
         "old position A at the screen": max(regs, p2["regfile"] + D("regfile", "P2", "A, B") - gap23)
             + w.bus("regfile", "screen", b("A", B8)) + 4 - p1["screen"],
-        # W may only move once the second write of a MOVE is over.
-        "second write of a MOVE, from P2": p2["screen"] + D("screen", "P2", "old pixel cleared") - gap23
-            - p1["regfile"] - FASTEST,
     }
     return {"P1-P2": p12, "P1-P2 long": p12 | p12_long, "P2-P3": p23, "P3-P1": normal, "P3-P1 short": short}
 

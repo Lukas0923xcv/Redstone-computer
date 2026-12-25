@@ -1,0 +1,1 @@
+{"HALT": [[12, 1, 13], "south"], "LONG": [[4, 1, 0], "north"], "P1": [[6, 1, 13], "south"], "P2": [[2, 1, 13], "south"], "P3": [[2, 1, 0], "north"], "RESET": [[10, 1, 0], "north"], "RST": [[16, 1, 13], "south"], "RUN": [[14, 1, 0], "north"], "SHORT": [[14, 1, 13], "south"], "START": [[16, 1, 0], "north"]}
