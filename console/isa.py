@@ -35,6 +35,21 @@ WRITES_RD = ALU + PIXEL + ("LDI", "LD", "IN")
 ROM_WORDS, RAM_BYTES, REGISTERS, KEYS = 128, 32, 8, 4
 
 
+# Bits an instruction does not look at. TEST, PLOT and ERASE write rd, so theirs must stay 0.
+FREE = {"SHR": 0x3F, "LD": 0x3E, "IN": 0x1FE, "ST": 0xE07, "HLT": 0xFFF,
+        **dict.fromkeys(("ADD", "SUB", "AND", "OR", "XOR"), 7), **dict.fromkeys(PIXEL, 4),
+        **dict.fromkeys(("JMP", "JK", "BZ", "BC", "BN"), 0xE80)}
+
+
+def quiet(words):
+    """Free bits copied from the word before: fewer lines switch, less work for the server."""
+    out = []
+    for w in words:
+        free = FREE.get(fields(w)[0], 0)
+        out.append(w & ~free | out[-1] & free if out else w)
+    return out
+
+
 def encode(name, *operands):
     code, fn, kinds = OPS[name]
     if len(operands) != len(kinds):

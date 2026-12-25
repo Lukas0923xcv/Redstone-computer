@@ -27,7 +27,7 @@ class AsmError(ValueError):
 
 
 def assemble(source, isa=isa):
-    """Source text to a list of 16-bit words. gc passes its own instruction set."""
+    """Source text to a list of 16-bit words. the game computer passes its own instruction set."""
     symbols, lines, address = {}, [], 0
 
     def define(name, value, where):
@@ -109,7 +109,7 @@ def assemble(source, isa=isa):
             raise
         except ValueError as e:
             raise AsmError(f"line {where}: {e}") from None
-    return words
+    return isa.quiet(words) if hasattr(isa, "quiet") else words
 
 
 def main():

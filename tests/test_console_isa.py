@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from console import isa
+from console import isa, randomprog
 from console.emulator import Machine
 from rsc.assembler import AsmError, assemble
 
@@ -62,10 +62,10 @@ def pong(seed, skill, steps=40_000):
     rnd, m = random.Random(seed), Machine(assemble(PONG.read_text(), isa))
     while not m.halted and steps:
         steps -= 1
-        if m.regs[6] == 64 and m.regs[1] > 1:
-            for reg, up in ((3, 0), (4, 2)):
+        if m.regs[6] == 64 and m.regs[2] > 1:
+            for reg, up in ((3, 0), (5, 2)):
                 if rnd.random() < skill:
-                    off = (m.regs[1] >> 4) - (m.regs[reg] >> 4)
+                    off = (m.regs[2] >> 4) - (m.regs[reg] >> 4)
                     if off < 1:
                         m.press(up)
                     elif off > 2:
@@ -86,3 +86,16 @@ def test_pong_ends_with_a_winner(seed):
 def test_pong_good_players_keep_the_ball():
     m = pong(1, 0.3, 20_000)
     assert not m.halted and m.ram[0] + m.ram[1] == 0
+
+
+@pytest.mark.parametrize("seed", range(30))
+def test_quiet_words_do_the_same(seed):
+    """Free bits must not matter: a random program and its quiet version run alike."""
+    plain = randomprog.program(seed)
+    a, b = Machine(plain), Machine(isa.quiet(plain))
+    assert a.rom != b.rom and [isa.disassemble(w) for w in a.rom] == [isa.disassemble(w) for w in b.rom]
+    for n in range(500):
+        assert (a.regs, a.ram, a.pc, a.z, a.c, a.keys) == (b.regs, b.ram, b.pc, b.z, b.c, b.keys)
+        if n % 9 == 0:
+            a.press(n % 4), b.press(n % 4)
+        a.step(), b.step()
